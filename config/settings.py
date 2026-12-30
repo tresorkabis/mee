@@ -31,7 +31,7 @@ SECRET_KEY = 'django-insecure-n*45)glcpvasmgw#68@h&f*fwflfgpjmr08wkd-ds@c#_z-+1)
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
 
 
 # Application definition
@@ -49,6 +49,9 @@ INSTALLED_APPS = [
 # Utilisateur personnalisé (mutuelle ESFORCA)
 AUTH_USER_MODEL = 'membres.Utilisateur'
 
+# Redirection vers la page de connexion de l'admin
+LOGIN_URL = '/admin/login/'
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -57,6 +60,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'membres.middleware.DatabaseUnavailableMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'

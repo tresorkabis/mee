@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Mutuelle ESFORCA</title>
+<style>
+  :root{--navy:#17243a;--blue:#2563eb;--cyan:#38bdf8;--green:#10b981;--amber:#f59e0b;--red:#ef4444;--ink:#172033;--muted:#738097;--line:#e8edf5;--surface:#fff;--canvas:#f4f7fb}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--canvas);color:var(--ink)}
+  button,input{font:inherit}
+  a{text-decoration:none;color:inherit}
+  .shell{min-height:100vh;display:grid;grid-template-columns:232px minmax(0,1fr)}
+  .sidebar{position:sticky;top:0;height:100vh;padding:24px 16px;background:var(--navy);color:#fff;display:flex;flex-direction:column}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 28px;font-weight:800;font-size:18px}
+  .brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;font-size:20px}
+  .nav{display:grid;gap:6px}
+  .nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#bac7d9;font-size:14px;transition:.2s}
+  .nav a:hover,.nav a.active{background:rgba(255,255,255,.09);color:#fff}
+  .nav .icon{width:18px;text-align:center}
+  .sidebar-footer{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:16px}
+  .profile{display:flex;align-items:center;gap:10px}
+  .avatar{width:38px;height:38px;border-radius:50%;background:#dbeafe;color:#1d4ed8;display:grid;place-items:center;font-weight:800}
+  .profile strong,.profile span{display:block}
+  .profile strong{font-size:13px}.profile span{font-size:11px;color:#9fb0c7;margin-top:3px}
+  .main{min-width:0}
+  .topbar{height:72px;padding:0 32px;background:rgba(255,255,255,.92);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
+  .topbar h1{font-size:20px}.topbar p{color:var(--muted);font-size:12px;margin-top:3px}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .icon-btn,.logout{height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);display:grid;place-items:center}
+  .icon-btn{width:38px}.logout{padding:0 12px;font-size:13px}
+  .content{padding:28px 32px 40px;max-width:1500px;margin:auto}
+  .toolbar{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}
+  .toolbar h2{font-size:16px}.toolbar p{color:var(--muted);font-size:12px;margin-top:4px}
+  .filters{display:flex;gap:8px}
+  .search{position:relative}.search input{width:220px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px 0 36px;background:#fff;outline:none}
+  .search input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(59,130,246,.1)}.search:before{content:"⌕";position:absolute;left:12px;top:8px;color:#94a3b8}
+  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(31,41,55,.04);animation:rise .45s ease both}
+  .card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}.card:nth-child(4){animation-delay:.18s}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card-head{display:flex;justify-content:space-between;align-items:center}.card-label{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .card-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#eef4ff}
+  .card-icon.green{background:#ecfdf5;color:#059669}.card-icon.amber{background:#fffbeb;color:#d97706}.card-icon.red{background:#fef2f2;color:#dc2626}
+  .value{font-size:30px;font-weight:800;margin:14px 0 5px}.sub{font-size:12px;color:var(--muted)}
+  .chart-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:16px;margin-bottom:16px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(31,41,55,.04)}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panel-head h2{font-size:14px}.panel-head span{font-size:11px;color:var(--muted)}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--muted)}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  .bar-chart{height:220px;display:flex;align-items:end;gap:12px;border-bottom:1px solid var(--line);padding:18px 8px 0}
+  .bar-item{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px}.bar{width:min(44px,70%);border-radius:8px 8px 2px 2px;background:linear-gradient(180deg,#60a5fa,#2563eb);animation:grow .7s ease both;transform-origin:bottom}
+  @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}.bar-label{font-size:10px;color:var(--muted)}
+  .donut-wrap{min-height:220px;display:flex;align-items:center;justify-content:center;gap:28px}.donut{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) 0 50%,var(--amber) 50% 82%,var(--red) 82% 100%);position:relative}
+  .donut:after{content:"";width:96px;height:96px;border-radius:50%;background:#fff;position:absolute}.donut-center{z-index:1;text-align:center}.donut-center strong{display:block;font-size:24px}.donut-center span{font-size:10px;color:var(--muted)}
+  .donut-legend{display:grid;gap:10px;font-size:12px}.donut-legend div{display:flex;justify-content:space-between;gap:22px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+  .table-panel{padding:0;overflow:hidden}.table-toolbar{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.tabs{display:flex;gap:6px}.tab{border:0;background:transparent;border-radius:8px;padding:7px 10px;color:var(--muted);cursor:pointer;font-size:12px}.tab.active{background:#eff6ff;color:#2563eb}
+  .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:#8a96a8;font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:11px 18px;background:#fafbfc}td{padding:13px 18px;border-top:1px solid var(--line)}tbody tr{transition:.15s}tbody tr:hover{background:#f8fafc}
+  .badge{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:700}.badge.ok{background:#d1fae5;color:#047857}.badge.pending{background:#fef3c7;color:#a16207}.badge.refuse{background:#fee2e2;color:#b91c1c}.badge.encours{background:#dbeafe;color:#1d4ed8}
+  .money{text-align:right}.empty{text-align:center;color:var(--muted);padding:32px}.hidden{display:none!important}
+  @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-grid{grid-template-columns:1fr}.shell{grid-template-columns:78px minmax(0,1fr)}.sidebar{padding:24px 12px}.brand span:last-child,.nav span:last-child,.profile div:not(.avatar){display:none}.brand{justify-content:center}.nav a{justify-content:center}.profile{justify-content:center}}
+  @media(max-width:700px){.shell{display:block}.sidebar{position:fixed;z-index:50;bottom:0;top:auto;width:100%;height:64px;padding:8px 12px}.brand,.sidebar-footer{display:none}.nav{height:100%;grid-template-columns:repeat(4,1fr)}.nav a{flex-direction:column;justify-content:center;gap:3px;padding:5px;font-size:9px}.main{padding-bottom:64px}.topbar{height:64px;padding:0 16px}.topbar p,.logout{display:none}.content{padding:18px 16px 28px}.toolbar{align-items:flex-start}.toolbar p{display:none}.filters{width:100%}.search{flex:1}.search input{width:100%}.cards{grid-template-columns:1fr 1fr;gap:10px}.card{padding:14px}.value{font-size:24px}.chart-grid{gap:10px}.donut-wrap{gap:12px}.table-panel{margin-top:10px}.table-toolbar{align-items:flex-start;gap:10px}.tabs{overflow-x:auto}.table-wrap table{min-width:620px}}
+  @media(max-width:430px){.cards{grid-template-columns:1fr}.top-actions{display:none}.toolbar{flex-direction:column}.filters{width:100%}.donut-wrap{flex-direction:column}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">M</div><span>ESFORCA</span></div>
+    <nav class="nav">
+      <a class="active" href="#top"><span class="icon">⌂</span><span>Vue générale</span></a>
+      <a href="#cotisations"><span class="icon">◫</span><span>Cotisations</span></a>
+      <a href="#remboursements"><span class="icon">⇄</span><span>Remboursements</span></a>
+      {% if is_admin %}<a href="/admin/"><span class="icon">⚙</span><span>Administration</span></a>{% endif %}
+    </nav>
+    <div class="sidebar-footer"><div class="profile"><div class="avatar">{{ user.first_name|first|default:user.email|first|upper }}</div><div><strong>{{ user.nom_complet }}</strong><span>{{ user.get_role_display }}</span></div></div></div>
+  </aside>
+  <main class="main" id="top">
+    <header class="topbar">
+      <div><h1>Tableau de bord</h1><p>{{ today|date:"l d F Y" }}</p></div>
+      <div class="top-actions"><a class="icon-btn" href="/admin/" title="Administration">⚙</a><a class="logout" href="{% url 'admin:logout' %}">Déconnexion</a></div>
+    </header>
+    <div class="content">
+      <div class="toolbar">
+        <div><h2>Vue d'ensemble</h2><p>Situation actuelle de la mutuelle</p></div>
+        <div class="filters"><label class="search"><input id="globalSearch" type="search" placeholder="Rechercher..."></label></div>
+      </div>
+
+      <section class="cards" aria-label="Indicateurs principaux">
+        <article class="card"><div class="card-head"><span class="card-label">Enseignants</span><span class="card-icon">👥</span></div><div class="value">{{ nb_enseignants }}</div><div class="sub">{{ nb_enseignants_actifs }} actifs</div></article>
+        <article class="card"><div class="card-head"><span class="card-label">Contrats actifs</span><span class="card-icon green">✓</span></div><div class="value">{{ nb_contrats_en_cours }}</div><div class="sub">{{ nb_contrats }} au total</div></article>
+        <article class="card"><div class="card-head"><span class="card-label">Impayés</span><span class="card-icon amber">FC</span></div><div class="value">{{ nb_impayes }}</div><div class="sub">{{ montant_impaye }} FC</div></article>
+        <article class="card"><div class="card-head"><span class="card-label">À traiter</span><span class="card-icon red">⇄</span></div><div class="value">{{ nb_en_attente }}</div><div class="sub">{{ montant_en_attente }} FC</div></article>
+      </section>
+
+      <section class="chart-grid">
+        <article class="panel">
+          <div class="panel-head"><div><h2>État des cotisations</h2><span>Répartition globale</span></div><div class="legend"><span><i style="background:var(--green)"></i>Payées</span><span><i style="background:var(--amber)"></i>Impayées</span></div></div>
+          <div class="bar-chart" id="cotisationChart" aria-label="Graphique des cotisations">
+            <div class="bar-item"><div class="bar" style="height:{% if nb_payees or nb_impayes %}{{ nb_payees|default:0 }}{% else %}0{% endif %}px" data-value="{{ nb_payees }}"></div><span class="bar-label">Payées · {{ nb_payees }}</span></div>
+            <div class="bar-item"><div class="bar" style="height:{% if nb_payees or nb_impayes %}{{ nb_impayes|default:0 }}{% else %}0{% endif %}px" data-value="{{ nb_impayes }}"></div><span class="bar-label">Impayées · {{ nb_impayes }}</span></div>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><h2>Remboursements</h2><span>Statut global</span></div></div>
+          <div class="donut-wrap">
+            <div class="donut" id="refundDonut" data-pending="{{ nb_en_attente }}" data-treated="{{ nb_remboursements_traites }}" data-refused="{{ nb_remboursements_refuses }}"><div class="donut-center"><strong>{{ nb_remboursements_annee }}</strong><span>Cette année</span></div></div>
+            <div class="donut-legend">
+              <div><span><i class="dot" style="background:var(--green)"></i>Traités</span><strong>{{ nb_remboursements_traites }}</strong></div>
+              <div><span><i class="dot" style="background:var(--amber)"></i>Attente</span><strong>{{ nb_en_attente }}</strong></div>
+              <div><span><i class="dot" style="background:var(--red)"></i>Refusés</span><strong>{{ nb_remboursements_refuses }}</strong></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel table-panel" id="cotisations">
+        <div class="table-toolbar"><div><h2>Cotisations récentes</h2></div><div class="tabs" data-table="cotisationsTable"><button class="tab active" data-status="all">Toutes</button><button class="tab" data-status="paid">Payées</button><button class="tab" data-status="unpaid">Impayées</button></div></div>
+        {% if cotisations_recentes %}
+        <div class="table-wrap"><table id="cotisationsTable"><thead><tr><th>Période</th><th>Contrat</th><th class="money">Montant</th><th>Échéance</th><th>Statut</th></tr></thead><tbody>
+          {% for c in cotisations_recentes %}<tr data-status="{% if c.est_payee %}paid{% else %}unpaid{% endif %}" data-search="{{ c.mois }}/{{ c.annee }} {{ c.contrat.numero_contrat }} {% if c.est_payee %}payee{% else %}impayee{% endif %}"><td>{{ c.mois }}/{{ c.annee }}</td><td><strong>{{ c.contrat.numero_contrat }}</strong></td><td class="money">{{ c.montant }} FC</td><td>{{ c.date_echeance|date:"d/m/Y" }}</td><td><span class="badge {% if c.est_payee %}ok{% else %}pending{% endif %}">{% if c.est_payee %}Payée{% else %}Impayée{% endif %}</span></td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}<p class="empty">Aucune cotisation.</p>{% endif %}
+      </section>
+
+      <section class="panel table-panel" id="remboursements" style="margin-top:16px">
+        <div class="table-toolbar"><div><h2>Remboursements récents</h2></div><div class="tabs" data-table="refundsTable"><button class="tab active" data-status="all">Tous</button><button class="tab" data-status="TRAITE">Traités</button><button class="tab" data-status="EN_ATTENTE">En attente</button><button class="tab" data-status="REFUSE">Refusés</button></div></div>
+        {% if remboursements_recents %}
+        <div class="table-wrap"><table id="refundsTable"><thead><tr><th>N°</th><th>Membre</th><th>Soins</th><th class="money">Demandé</th><th class="money">Remboursé</th><th>Statut</th></tr></thead><tbody>
+          {% for r in remboursements_recents %}<tr data-status="{{ r.statut }}" data-search="{{ r.numero_demande }} {{ r.utilisateur.nom_complet }} {{ r.get_statut_display }}"><td><strong>{{ r.numero_demande }}</strong></td><td>{{ r.utilisateur.nom_complet }}</td><td>{{ r.date_soins|date:"d/m/Y" }}</td><td class="money">{{ r.montant_demande }} FC</td><td class="money">{{ r.montant_rembourse }} FC</td><td><span class="badge {% if r.statut == "TRAITE" %}ok{% elif r.statut == "EN_ATTENTE" %}pending{% else %}refuse{% endif %}">{{ r.get_statut_display }}</span></td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}<p class="empty">Aucun remboursement.</p>{% endif %}
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+  const search=document.getElementById('globalSearch');
+  const tables=[document.getElementById('cotisationsTable'),document.getElementById('refundsTable')];
+  function applyTableFilters(){
+    const term=(search?.value||'').toLowerCase();
+    tables.forEach(table=>{
+      if(!table)return;
+      table.querySelectorAll('tbody tr').forEach(row=>{
+        const tab=document.querySelector('.tabs[data-table="'+table.id+'"]');
+        const active=tab?.querySelector('.tab.active')?.dataset.status||'all';
+        const statusMatch=active==='all'||row.dataset.status===active;
+        const searchMatch=!term||(row.dataset.search||row.textContent).toLowerCase().includes(term);
+        row.classList.toggle('hidden',!(statusMatch&&searchMatch));
+      });
+    });
+  }
+  search?.addEventListener('input',applyTableFilters);
+  document.querySelectorAll('.tabs').forEach(tabs=>{
+    tabs.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
+      tabs.querySelectorAll('.tab').forEach(item=>item.classList.remove('active'));
+      tab.classList.add('active');applyTableFilters();
+    }));
+  });
+  const donut=document.getElementById('refundDonut');
+  if(donut){
+    const pending=Number(donut.dataset.pending),treated=Number(donut.dataset.treated),refused=Number(donut.dataset.refused);
+    const total=pending+treated+refused;
+    if(total>0){
+      const treatedEnd=treated/total*100,pendingEnd=treatedEnd+pending/total*100;
+      donut.style.background=`conic-gradient(var(--green) 0 ${treatedEnd}%, var(--amber) ${treatedEnd}% ${pendingEnd}%, var(--red) ${pendingEnd}% 100%)`;
+    }
+  }
+  const bars=document.querySelectorAll('.bar');
+  const maxValue=Math.max(...Array.from(bars,bar=>Number(bar.dataset.value||0)),1);
+  bars.forEach((bar,index)=>{
+    const height=bar.dataset.value/maxValue*150;
+    bar.style.height=height+'px';
+  });
+</script>
+</body>
+</html>
