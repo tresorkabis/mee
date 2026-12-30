@@ -43,7 +43,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'membres',
 ]
+
+# Utilisateur personnalisé (mutuelle ESFORCA)
+AUTH_USER_MODEL = 'membres.Utilisateur'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
