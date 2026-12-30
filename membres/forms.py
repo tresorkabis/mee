@@ -1,7 +1,20 @@
 from django import forms
 from django.contrib.auth.forms import SetPasswordMixin
+from django.contrib.auth.forms import AuthenticationForm
 
 from .models import Utilisateur
+
+
+class ConnexionForm(AuthenticationForm):
+    username = forms.EmailField(
+        label="Adresse e-mail",
+        widget=forms.EmailInput(
+            attrs={
+                "autocomplete": "email",
+                "placeholder": "prenom.nom@exemple.com",
+            }
+        ),
+    )
 
 
 class InscriptionEnseignantForm(SetPasswordMixin, forms.ModelForm):

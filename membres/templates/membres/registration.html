@@ -38,7 +38,7 @@
         {% endfor %}
       </div>
       <div class="notice">Votre compte restera en attente jusqu'à l'approbation d'un administrateur.</div>
-      <div class="actions"><a href="/admin/login/">Déjà approuvé ? Se connecter</a><button type="submit">Envoyer ma demande</button></div>
+      <div class="actions"><a href="{% url 'login' %}">Déjà approuvé ? Se connecter</a><button type="submit">Envoyer ma demande</button></div>
     </form>
   </main>
 </body>

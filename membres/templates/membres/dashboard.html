@@ -78,7 +78,7 @@
   <main class="main" id="top">
     <header class="topbar">
       <div><h1>Tableau de bord</h1><p>{{ today|date:"l d F Y" }}</p></div>
-      <div class="top-actions"><a class="icon-btn" href="/admin/" title="Administration">⚙</a><a class="logout" href="{% url 'admin:logout' %}">Déconnexion</a></div>
+      <div class="top-actions">{% if is_admin %}<a class="icon-btn" href="/admin/" title="Administration">⚙</a>{% endif %}<a class="logout" href="{% url 'logout' %}">Déconnexion</a></div>
     </header>
     <div class="content">
       <div class="toolbar">

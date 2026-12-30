@@ -16,11 +16,27 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.contrib.auth.views import LoginView, LogoutView
+from membres.forms import ConnexionForm
 
 from membres import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path(
+        'connexion/',
+        LoginView.as_view(
+            template_name='membres/login.html',
+            redirect_authenticated_user=True,
+            authentication_form=ConnexionForm,
+        ),
+        name='login',
+    ),
+    path(
+        'deconnexion/',
+        LogoutView.as_view(next_page='login'),
+        name='logout',
+    ),
     path('inscription/', views.registration, name='registration'),
     path('inscription/succes/', views.registration_success, name='registration_success'),
     path('', views.dashboard, name='dashboard'),

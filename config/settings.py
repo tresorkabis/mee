@@ -54,7 +54,7 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = 'membres.Utilisateur'
 
 # Redirection vers la page de connexion de l'admin
-LOGIN_URL = '/admin/login/'
+LOGIN_URL = '/connexion/'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
