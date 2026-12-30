@@ -2,8 +2,26 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.shortcuts import render
 from django.utils import timezone
+from django.shortcuts import redirect
+
+from .forms import InscriptionEnseignantForm
 
 from .models import Utilisateur, Contrat, Cotisation, Remboursement
+
+
+def registration(request):
+    if request.method == "POST":
+        form = InscriptionEnseignantForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("registration_success")
+    else:
+        form = InscriptionEnseignantForm()
+    return render(request, "membres/registration.html", {"form": form})
+
+
+def registration_success(request):
+    return render(request, "membres/registration_success.html")
 
 
 @login_required

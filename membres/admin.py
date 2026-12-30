@@ -1,5 +1,9 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.contrib import messages
+from django.core.mail import send_mail
+from django.conf import settings
+import smtplib
 from .models import (
     Utilisateur,
     Adresse,
@@ -41,6 +45,42 @@ class UtilisateurAdmin(UserAdmin):
     )
 
     inlines = [AdresseInline]
+
+    @admin.action(description="Approuver les inscriptions sélectionnées")
+    def approuver_enseignants(self, request, queryset):
+        approved_count = 0
+        email_failures = 0
+        for utilisateur in queryset.filter(role="ENSEIGNANT", is_active=False):
+            utilisateur.is_active = True
+            utilisateur.save(update_fields=["is_active"])
+            try:
+                send_mail(
+                    subject="Votre inscription à la Mutuelle ESFORCA a été approuvée",
+                    message=(
+                        f"Bonjour {utilisateur.nom_complet},\n\n"
+                        "Votre inscription a été approuvée. "
+                        "Vous pouvez maintenant vous connecter à l'application ESFORCA.\n\n"
+                        "Cordialement,\nLa Mutuelle ESFORCA"
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[utilisateur.email],
+                    fail_silently=False,
+                )
+                approved_count += 1
+            except (smtplib.SMTPException, OSError):
+                email_failures += 1
+        self.message_user(
+            request,
+            f"{approved_count} inscription(s) approuvée(s).",
+        )
+        if email_failures:
+            self.message_user(
+                request,
+                f"{email_failures} e-mail(s) d'approbation n'ont pas pu être envoyés.",
+                level=messages.WARNING,
+            )
+
+    actions = ["approuver_enseignants"]
 
 
 @admin.register(Adresse)

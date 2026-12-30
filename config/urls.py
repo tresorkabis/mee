@@ -21,5 +21,7 @@ from membres import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('inscription/', views.registration, name='registration'),
+    path('inscription/succes/', views.registration_success, name='registration_success'),
     path('', views.dashboard, name='dashboard'),
 ]
