@@ -22,6 +22,5 @@ content = resp.content.decode()
 print('Dashboard title found:', 'Mutuelle ESFORCA' in content)
 print('Nb enseignants:', 'Enseignants' in content)
 print('Tableau cotisations présent:', 'Cotisations récentes' in content)
-print('Tableau remboursements présent:', 'Remboursements récents' in content)
 if resp.status_code != 200:
     print(content[:2000])

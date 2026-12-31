@@ -16,12 +16,20 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LoginView
+from django.contrib.auth import logout
+from django.shortcuts import redirect
 from membres.forms import ConnexionForm
 
 from membres import views
 
+
+def logout_view(request):
+    logout(request)
+    return redirect('login')
+
 urlpatterns = [
+    path('admin/logout/', logout_view),
     path('admin/', admin.site.urls),
     path(
         'connexion/',
@@ -34,10 +42,32 @@ urlpatterns = [
     ),
     path(
         'deconnexion/',
-        LogoutView.as_view(next_page='login'),
+        logout_view,
         name='logout',
     ),
     path('inscription/', views.registration, name='registration'),
     path('inscription/succes/', views.registration_success, name='registration_success'),
+    path(
+        'administration/demandes/',
+        views.pending_registrations,
+        name='pending_registrations',
+    ),
+    path('cotisations/', views.cotisations, name='cotisations'),
+    path('contrats/', views.contrats, name='contrats'),
+    path(
+        'administration/types-contrats/',
+        views.types_contrats,
+        name='types_contrats',
+    ),
+    path(
+        'cotisations/<int:pk>/payer/',
+        views.cotisation_payer,
+        name='cotisation_payer',
+    ),
+    path(
+        'cotisations/<int:pk>/supprimer/',
+        views.cotisation_supprimer,
+        name='cotisation_supprimer',
+    ),
     path('', views.dashboard, name='dashboard'),
 ]

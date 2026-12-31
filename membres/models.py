@@ -1,6 +1,5 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-from django.utils import timezone
 
 
 class Utilisateur(AbstractUser):
@@ -12,8 +11,14 @@ class Utilisateur(AbstractUser):
     ]
 
     email = models.EmailField(unique=True)
+    postnom = models.CharField(max_length=150, blank=True)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="ENSEIGNANT")
-    matricule_esforca = models.CharField(max_length=20, unique=True, blank=True)
+    matricule_esforca = models.CharField(
+        max_length=20,
+        unique=True,
+        blank=True,
+        null=True,
+    )
     telephone = models.CharField(max_length=20, blank=True)
     etablissement = models.CharField(max_length=200, blank=True)
     date_embauche = models.DateField(null=True, blank=True)
@@ -58,8 +63,25 @@ class Adresse(models.Model):
         return f"{self.rue}, {self.ville}, {self.pays}"
 
 
+class TypeContrat(models.Model):
+    """Type de contrat annuel configuré par l'administrateur."""
+
+    nom = models.CharField(max_length=100, unique=True)
+    montant_mensuel = models.DecimalField(max_digits=10, decimal_places=2)
+    description = models.TextField(blank=True)
+    est_actif = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["montant_mensuel", "nom"]
+        verbose_name = "Type de contrat"
+        verbose_name_plural = "Types de contrats"
+
+    def __str__(self):
+        return f"{self.nom} - {self.montant_mensuel} USD/mois"
+
+
 class Contrat(models.Model):
-    """Contrat d'adhésion d'un enseignant à la mutuelle ESFORCA."""
+    """Contrat annuel d'adhésion d'un enseignant à la mutuelle ESFORCA."""
 
     STATUT_CHOICES = [
         ("EN_COURS", "En cours"),
@@ -74,13 +96,19 @@ class Contrat(models.Model):
         related_name="contrats",
     )
     numero_contrat = models.CharField(max_length=30, unique=True)
-    date_debut = models.DateField()
-    date_fin = models.DateField(null=True, blank=True)
-    montant_cotisation_mensuelle = models.DecimalField(max_digits=10, decimal_places=2)
+    annee = models.PositiveSmallIntegerField()
+    type_contrat = models.ForeignKey(
+        TypeContrat,
+        on_delete=models.PROTECT,
+        related_name="contrats",
+        null=True,
+        blank=True,
+    )
     statut = models.CharField(max_length=20, choices=STATUT_CHOICES, default="EN_COURS")
 
     class Meta:
-        ordering = ["-date_debut"]
+        ordering = ["-annee", "-id"]
+        unique_together = ("utilisateur", "annee")
         verbose_name = "Contrat"
         verbose_name_plural = "Contrats"
 
@@ -100,7 +128,11 @@ class Cotisation(models.Model):
     date_echeance = models.DateField()
     date_paiement = models.DateField(null=True, blank=True)
     est_payee = models.BooleanField(default=False)
-    mode_paiement = models.CharField(max_length=50, blank=True)
+    montant_paye = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+    )
     reference_paiement = models.CharField(max_length=100, blank=True)
 
     class Meta:
@@ -111,42 +143,3 @@ class Cotisation(models.Model):
 
     def __str__(self):
         return f"{self.mois:02d}/{self.annee} - {self.contrat.numero_contrat}"
-
-
-class Remboursement(models.Model):
-    """Demande de remboursement de soins d'un enseignant."""
-
-    STATUT_CHOICES = [
-        ("EN_ATTENTE", "En attente"),
-        ("TRAITE", "Traité"),
-        ("REFUSE", "Refusé"),
-    ]
-
-    utilisateur = models.ForeignKey(
-        Utilisateur,
-        on_delete=models.CASCADE,
-        limit_choices_to={"role": "ENSEIGNANT"},
-        related_name="remboursements",
-    )
-    contrat = models.ForeignKey(
-        Contrat, on_delete=models.CASCADE, related_name="remboursements"
-    )
-    date_soins = models.DateField()
-    date_demande = models.DateField(default=timezone.now)
-    montant_demande = models.DecimalField(max_digits=10, decimal_places=2)
-    montant_rembourse = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0
-    )
-    statut = models.CharField(
-        max_length=20, choices=STATUT_CHOICES, default="EN_ATTENTE"
-    )
-    motif_refus = models.TextField(blank=True)
-    numero_demande = models.CharField(max_length=30, unique=True)
-
-    class Meta:
-        ordering = ["-date_demande"]
-        verbose_name = "Remboursement"
-        verbose_name_plural = "Remboursements"
-
-    def __str__(self):
-        return f"{self.numero_demande} - {self.montant_demande} €"

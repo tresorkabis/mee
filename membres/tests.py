@@ -25,11 +25,9 @@ class InscriptionEnseignantTests(TestCase):
         form = InscriptionEnseignantForm(data={
             "first_name": "Marie",
             "last_name": "Kabila",
+            "postnom": "Mwanza",
             "email": "marie@example.com",
-            "matricule_esforca": "ENS-001",
             "telephone": "+243 000 000 000",
-            "etablissement": "École Exemple",
-            "date_embauche": "2026-01-01",
             "password1": "UnMotDePasse-Securise-123",
             "password2": "UnMotDePasse-Securise-123",
         })

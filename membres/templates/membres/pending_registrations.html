@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demandes d'inscription — Mutuelle ESFORCA</title>
+  <style>
+    :root{--navy:#17243a;--blue:#2563eb;--cyan:#38bdf8;--green:#10b981;--red:#ef4444;--ink:#172033;--muted:#738097;--line:#e8edf5;--canvas:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--canvas);color:var(--ink)}
+    .shell{min-height:100vh;display:grid;grid-template-columns:232px minmax(0,1fr)}
+    .sidebar{position:sticky;top:0;height:100vh;padding:24px 16px;background:var(--navy);color:#fff;display:flex;flex-direction:column}
+    .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 28px;font-weight:800;font-size:18px}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;font-size:12px}
+    .nav{display:grid;gap:6px}.nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#bac7d9;text-decoration:none;font-size:14px}.nav a:hover,.nav a.active{background:rgba(255,255,255,.09);color:#fff}.nav .icon{width:18px;text-align:center}
+    .sidebar-footer{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:16px}.profile{display:flex;align-items:center;gap:10px}.avatar{width:38px;height:38px;border-radius:50%;background:#dbeafe;color:#1d4ed8;display:grid;place-items:center;font-weight:800}.profile strong,.profile span{display:block}.profile strong{font-size:13px}.profile span{font-size:11px;color:#9fb0c7;margin-top:3px}.logout-link{display:block;margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;text-align:center;text-decoration:none;font-size:13px}
+    .main{min-width:0}
+    .topbar{height:72px;padding:0 32px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.topbar h1{font-size:20px}.topbar a{color:var(--blue);text-decoration:none;font-size:13px;font-weight:700}
+    .content{max-width:1100px;margin:auto;padding:28px 32px}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.toolbar h2{margin:0;font-size:18px}.count{padding:7px 10px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:800}
+    .messages{display:grid;gap:8px;margin-bottom:14px}.message{padding:12px 14px;border-radius:10px;background:#d1fae5;color:#047857;font-size:13px}.message.warning{background:#fef3c7;color:#a16207}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#8a96a8;font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:13px 16px;background:#fafbfc}td{padding:14px 16px;border-top:1px solid var(--line)}
+    .check{width:18px;height:18px}.empty{text-align:center;color:var(--muted);padding:48px 20px}.actions{padding:14px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+    button{height:42px;border:0;border-radius:10px;padding:0 16px;background:var(--blue);color:#fff;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+    .date{color:var(--muted);font-size:12px}
+    @media(max-width:1100px){.shell{grid-template-columns:78px minmax(0,1fr)}.sidebar{padding:24px 12px}.brand span:last-child,.nav span:last-child,.profile div:not(.avatar){display:none}.brand{justify-content:center}.nav a{justify-content:center}.profile{justify-content:center}}
+    @media(max-width:700px){.shell{display:block}.sidebar{position:fixed;z-index:50;bottom:0;top:auto;width:100%;height:64px;padding:8px 12px}.brand,.sidebar-footer{display:none}.nav{height:100%;grid-template-columns:repeat(4,1fr)}.nav a{flex-direction:column;justify-content:center;gap:3px;padding:5px;font-size:9px}.main{padding-bottom:64px}.topbar{height:auto;padding:16px}.topbar h1{font-size:17px}.content{padding:18px 16px}.toolbar{align-items:flex-start}.table-wrap table{min-width:680px}}
+  </style>
+  <link rel="stylesheet" href="{% static 'membres/app-shell.css' %}">
+</head>
+<body>
+  <div class="shell">
+  {% include "membres/sidebar.html" %}
+  <main class="main">
+  <header class="topbar"><h1>Gestion des inscriptions</h1><a href="{% url 'dashboard' %}">← Retour au tableau de bord</a></header>
+  <main class="content">
+    {% if messages %}<div class="messages">{% for message in messages %}<div class="message {% if message.tags == 'warning' %}warning{% endif %}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    <div class="toolbar"><h2>Demandes en attente d'approbation</h2><span class="count">{{ demandes|length }} demande{{ demandes|length|pluralize }}</span></div>
+    <form method="post" class="panel">
+      {% csrf_token %}
+      {% if demandes %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><input class="check" id="selectAll" type="checkbox"></th><th>Enseignant</th><th>Postnom</th><th>Email</th><th>Téléphone</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for demande in demandes %}
+            <tr>
+              <td><input class="check selection" type="checkbox" name="utilisateur_ids" value="{{ demande.pk }}"></td>
+              <td><strong>{{ demande.first_name }} {{ demande.last_name }}</strong></td>
+              <td>{{ demande.postnom|default:"-" }}</td>
+              <td>{{ demande.email }}</td>
+              <td>{{ demande.telephone|default:"-" }}</td>
+              <td><span class="date">{{ demande.date_joined|date:"d/m/Y H:i" }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="actions"><button id="approveButton" type="submit" disabled>Approuver la sélection</button></div>
+      {% else %}
+      <p class="empty">Toutes les demandes ont été traitées.</p>
+      {% endif %}
+    </form>
+  </main>
+  </div>
+  <script>
+    const selectAll=document.getElementById('selectAll');
+    const selections=[...document.querySelectorAll('.selection')];
+    const approveButton=document.getElementById('approveButton');
+    function updateSelection(){
+      approveButton.disabled=!selections.some(item=>item.checked);
+      if(selectAll) selectAll.checked=selections.length>0&&selections.every(item=>item.checked);
+    }
+    selectAll?.addEventListener('change',()=>{selections.forEach(item=>item.checked=selectAll.checked);updateSelection();});
+    selections.forEach(item=>item.addEventListener('change',updateSelection));
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">MEE</div>
+    <span>ESFORCA</span>
+  </div>
+  <nav class="nav" aria-label="Navigation principale">
+    <a href="{% url 'dashboard' %}" class="{% if active_page == 'dashboard' %}active{% endif %}">
+      <span class="icon">⌂</span><span>Vue générale</span>
+    </a>
+    <a href="{% url 'contrats' %}" class="{% if active_page == 'contrats' %}active{% endif %}">
+      <span class="icon">§</span><span>Contrats</span>
+    </a>
+    {% if request.user.est_administrateur %}
+    <a href="{% url 'types_contrats' %}" class="{% if active_page == 'types' %}active{% endif %}">
+      <span class="icon">≡</span><span>Types</span>
+    </a>
+    {% endif %}
+    <a href="{% url 'cotisations' %}" class="{% if active_page == 'cotisations' %}active{% endif %}">
+      <span class="icon">◫</span><span>Cotisations</span>
+    </a>
+    {% if request.user.est_administrateur %}
+    <a href="{% url 'pending_registrations' %}" class="{% if active_page == 'demandes' %}active{% endif %}">
+      <span class="icon">✓</span><span>Demandes</span>
+    </a>
+    <a href="/admin/" class="{% if active_page == 'administration' %}active{% endif %}">
+      <span class="icon">⚙</span><span>Administration</span>
+    </a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-footer">
+    <div class="profile">
+      <div class="avatar">
+        {{ request.user.first_name|first|default:request.user.email|first|upper }}
+      </div>
+      <div>
+        <strong>{{ request.user.nom_complet }}</strong>
+        <span>{{ request.user.get_role_display }}</span>
+      </div>
+    </div>
+    <a class="logout-link" href="{% url 'logout' %}">Déconnexion</a>
+  </div>
+</aside>

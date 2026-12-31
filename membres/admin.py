@@ -8,8 +8,8 @@ from .models import (
     Utilisateur,
     Adresse,
     Contrat,
+    TypeContrat,
     Cotisation,
-    Remboursement,
 )
 
 
@@ -23,6 +23,7 @@ class UtilisateurAdmin(UserAdmin):
     list_display = [
         "email",
         "nom_complet",
+        "postnom",
         "role",
         "matricule_esforca",
         "etablissement",
@@ -96,17 +97,23 @@ class CotisationInline(admin.TabularInline):
     extra = 0
 
 
+@admin.register(TypeContrat)
+class TypeContratAdmin(admin.ModelAdmin):
+    list_display = ["nom", "montant_mensuel", "est_actif"]
+    list_filter = ["est_actif"]
+    search_fields = ["nom", "description"]
+
+
 @admin.register(Contrat)
 class ContratAdmin(admin.ModelAdmin):
     list_display = [
         "numero_contrat",
         "utilisateur",
-        "date_debut",
-        "date_fin",
-        "montant_cotisation_mensuelle",
+        "annee",
+        "type_contrat",
         "statut",
     ]
-    list_filter = ["statut", "date_debut"]
+    list_filter = ["statut", "annee"]
     search_fields = ["numero_contrat", "utilisateur__email", "utilisateur__nom_complet"]
     inlines = [CotisationInline]
 
@@ -126,24 +133,3 @@ class CotisationAdmin(admin.ModelAdmin):
     search_fields = ["contrat__numero_contrat", "reference_paiement"]
     ordering = ["-annee", "-mois"]
 
-
-@admin.register(Remboursement)
-class RemboursementAdmin(admin.ModelAdmin):
-    list_display = [
-        "numero_demande",
-        "utilisateur",
-        "date_soins",
-        "montant_demande",
-        "montant_rembourse",
-        "statut",
-        "date_demande",
-    ]
-    list_filter = ["statut", "date_demande"]
-    search_fields = [
-        "numero_demande",
-        "utilisateur__email",
-        "utilisateur__nom_complet",
-        "motif_refus",
-    ]
-    ordering = ["-date_demande"]
-    readonly_fields = ["date_demande"]

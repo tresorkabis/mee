@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% load static %}
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
@@ -43,7 +44,7 @@
   .card-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#eef4ff}
   .card-icon.green{background:#ecfdf5;color:#059669}.card-icon.amber{background:#fffbeb;color:#d97706}.card-icon.red{background:#fef2f2;color:#dc2626}
   .value{font-size:30px;font-weight:800;margin:14px 0 5px}.sub{font-size:12px;color:var(--muted)}
-  .chart-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:16px;margin-bottom:16px}
+  .chart-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px}
   .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(31,41,55,.04)}
   .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panel-head h2{font-size:14px}.panel-head span{font-size:11px;color:var(--muted)}
   .legend{display:flex;gap:14px;font-size:11px;color:var(--muted)}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
@@ -62,19 +63,11 @@
   @media(max-width:430px){.cards{grid-template-columns:1fr}.top-actions{display:none}.toolbar{flex-direction:column}.filters{width:100%}.donut-wrap{flex-direction:column}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="{% static 'membres/app-shell.css' %}">
 </head>
 <body>
 <div class="shell">
-  <aside class="sidebar">
-    <div class="brand"><div class="brand-mark">M</div><span>ESFORCA</span></div>
-    <nav class="nav">
-      <a class="active" href="#top"><span class="icon">⌂</span><span>Vue générale</span></a>
-      <a href="#cotisations"><span class="icon">◫</span><span>Cotisations</span></a>
-      <a href="#remboursements"><span class="icon">⇄</span><span>Remboursements</span></a>
-      {% if is_admin %}<a href="/admin/"><span class="icon">⚙</span><span>Administration</span></a>{% endif %}
-    </nav>
-    <div class="sidebar-footer"><div class="profile"><div class="avatar">{{ user.first_name|first|default:user.email|first|upper }}</div><div><strong>{{ user.nom_complet }}</strong><span>{{ user.get_role_display }}</span></div></div></div>
-  </aside>
+  {% include "membres/sidebar.html" %}
   <main class="main" id="top">
     <header class="topbar">
       <div><h1>Tableau de bord</h1><p>{{ today|date:"l d F Y" }}</p></div>
@@ -89,8 +82,8 @@
       <section class="cards" aria-label="Indicateurs principaux">
         <article class="card"><div class="card-head"><span class="card-label">Enseignants</span><span class="card-icon">👥</span></div><div class="value">{{ nb_enseignants }}</div><div class="sub">{{ nb_enseignants_actifs }} actifs</div></article>
         <article class="card"><div class="card-head"><span class="card-label">Contrats actifs</span><span class="card-icon green">✓</span></div><div class="value">{{ nb_contrats_en_cours }}</div><div class="sub">{{ nb_contrats }} au total</div></article>
-        <article class="card"><div class="card-head"><span class="card-label">Impayés</span><span class="card-icon amber">FC</span></div><div class="value">{{ nb_impayes }}</div><div class="sub">{{ montant_impaye }} FC</div></article>
-        <article class="card"><div class="card-head"><span class="card-label">À traiter</span><span class="card-icon red">⇄</span></div><div class="value">{{ nb_en_attente }}</div><div class="sub">{{ montant_en_attente }} FC</div></article>
+        <article class="card"><div class="card-head"><span class="card-label">Impayés</span><span class="card-icon amber">USD</span></div><div class="value">{{ nb_impayes }}</div><div class="sub">{{ montant_impaye }} USD</div></article>
+        {% if is_admin %}<a class="card" href="{% url 'pending_registrations' %}"><div class="card-head"><span class="card-label">Demandes en attente</span><span class="card-icon red">!</span></div><div class="value">{{ nb_demandes_en_attente }}</div><div class="sub">À approuver</div></a>{% endif %}
       </section>
 
       <section class="chart-grid">
@@ -101,42 +94,51 @@
             <div class="bar-item"><div class="bar" style="height:{% if nb_payees or nb_impayes %}{{ nb_impayes|default:0 }}{% else %}0{% endif %}px" data-value="{{ nb_impayes }}"></div><span class="bar-label">Impayées · {{ nb_impayes }}</span></div>
           </div>
         </article>
-        <article class="panel">
-          <div class="panel-head"><div><h2>Remboursements</h2><span>Statut global</span></div></div>
-          <div class="donut-wrap">
-            <div class="donut" id="refundDonut" data-pending="{{ nb_en_attente }}" data-treated="{{ nb_remboursements_traites }}" data-refused="{{ nb_remboursements_refuses }}"><div class="donut-center"><strong>{{ nb_remboursements_annee }}</strong><span>Cette année</span></div></div>
-            <div class="donut-legend">
-              <div><span><i class="dot" style="background:var(--green)"></i>Traités</span><strong>{{ nb_remboursements_traites }}</strong></div>
-              <div><span><i class="dot" style="background:var(--amber)"></i>Attente</span><strong>{{ nb_en_attente }}</strong></div>
-              <div><span><i class="dot" style="background:var(--red)"></i>Refusés</span><strong>{{ nb_remboursements_refuses }}</strong></div>
-            </div>
-          </div>
-        </article>
       </section>
+
+      {% if is_admin %}
+      <section class="panel table-panel" id="inscriptions" style="margin-top:16px">
+        <div class="table-toolbar">
+          <div><h2>Demandes d'inscription en attente</h2></div>
+          <a class="tab active" href="{% url 'pending_registrations' %}">Voir les demandes</a>
+        </div>
+        {% if demandes_en_attente %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Enseignant</th><th>Email</th><th>Téléphone</th><th>Date</th></tr></thead>
+            <tbody>
+              {% for demande in demandes_en_attente %}
+              <tr>
+                <td><strong>{{ demande.nom_complet }}</strong></td>
+                <td>{{ demande.email }}</td>
+                <td>{{ demande.telephone|default:"-" }}</td>
+                <td>{{ demande.date_joined|date:"d/m/Y H:i" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="empty">Aucune demande en attente.</p>
+        {% endif %}
+      </section>
+      {% endif %}
 
       <section class="panel table-panel" id="cotisations">
         <div class="table-toolbar"><div><h2>Cotisations récentes</h2></div><div class="tabs" data-table="cotisationsTable"><button class="tab active" data-status="all">Toutes</button><button class="tab" data-status="paid">Payées</button><button class="tab" data-status="unpaid">Impayées</button></div></div>
         {% if cotisations_recentes %}
         <div class="table-wrap"><table id="cotisationsTable"><thead><tr><th>Période</th><th>Contrat</th><th class="money">Montant</th><th>Échéance</th><th>Statut</th></tr></thead><tbody>
-          {% for c in cotisations_recentes %}<tr data-status="{% if c.est_payee %}paid{% else %}unpaid{% endif %}" data-search="{{ c.mois }}/{{ c.annee }} {{ c.contrat.numero_contrat }} {% if c.est_payee %}payee{% else %}impayee{% endif %}"><td>{{ c.mois }}/{{ c.annee }}</td><td><strong>{{ c.contrat.numero_contrat }}</strong></td><td class="money">{{ c.montant }} FC</td><td>{{ c.date_echeance|date:"d/m/Y" }}</td><td><span class="badge {% if c.est_payee %}ok{% else %}pending{% endif %}">{% if c.est_payee %}Payée{% else %}Impayée{% endif %}</span></td></tr>{% endfor %}
+          {% for c in cotisations_recentes %}<tr data-status="{% if c.est_payee %}paid{% else %}unpaid{% endif %}" data-search="{{ c.mois }}/{{ c.annee }} {{ c.contrat.numero_contrat }} {% if c.est_payee %}payee{% else %}impayee{% endif %}"><td>{{ c.mois }}/{{ c.annee }}</td><td><strong>{{ c.contrat.numero_contrat }}</strong></td><td class="money">{{ c.montant }} USD</td><td>{{ c.date_echeance|date:"d/m/Y" }}</td><td><span class="badge {% if c.est_payee %}ok{% else %}pending{% endif %}">{% if c.est_payee %}Payée{% else %}Impayée{% endif %}</span></td></tr>{% endfor %}
         </tbody></table></div>
         {% else %}<p class="empty">Aucune cotisation.</p>{% endif %}
       </section>
 
-      <section class="panel table-panel" id="remboursements" style="margin-top:16px">
-        <div class="table-toolbar"><div><h2>Remboursements récents</h2></div><div class="tabs" data-table="refundsTable"><button class="tab active" data-status="all">Tous</button><button class="tab" data-status="TRAITE">Traités</button><button class="tab" data-status="EN_ATTENTE">En attente</button><button class="tab" data-status="REFUSE">Refusés</button></div></div>
-        {% if remboursements_recents %}
-        <div class="table-wrap"><table id="refundsTable"><thead><tr><th>N°</th><th>Membre</th><th>Soins</th><th class="money">Demandé</th><th class="money">Remboursé</th><th>Statut</th></tr></thead><tbody>
-          {% for r in remboursements_recents %}<tr data-status="{{ r.statut }}" data-search="{{ r.numero_demande }} {{ r.utilisateur.nom_complet }} {{ r.get_statut_display }}"><td><strong>{{ r.numero_demande }}</strong></td><td>{{ r.utilisateur.nom_complet }}</td><td>{{ r.date_soins|date:"d/m/Y" }}</td><td class="money">{{ r.montant_demande }} FC</td><td class="money">{{ r.montant_rembourse }} FC</td><td><span class="badge {% if r.statut == "TRAITE" %}ok{% elif r.statut == "EN_ATTENTE" %}pending{% else %}refuse{% endif %}">{{ r.get_statut_display }}</span></td></tr>{% endfor %}
-        </tbody></table></div>
-        {% else %}<p class="empty">Aucun remboursement.</p>{% endif %}
-      </section>
     </div>
   </main>
 </div>
 <script>
   const search=document.getElementById('globalSearch');
-  const tables=[document.getElementById('cotisationsTable'),document.getElementById('refundsTable')];
+  const tables=[document.getElementById('cotisationsTable')];
   function applyTableFilters(){
     const term=(search?.value||'').toLowerCase();
     tables.forEach(table=>{
@@ -157,15 +159,6 @@
       tab.classList.add('active');applyTableFilters();
     }));
   });
-  const donut=document.getElementById('refundDonut');
-  if(donut){
-    const pending=Number(donut.dataset.pending),treated=Number(donut.dataset.treated),refused=Number(donut.dataset.refused);
-    const total=pending+treated+refused;
-    if(total>0){
-      const treatedEnd=treated/total*100,pendingEnd=treatedEnd+pending/total*100;
-      donut.style.background=`conic-gradient(var(--green) 0 ${treatedEnd}%, var(--amber) ${treatedEnd}% ${pendingEnd}%, var(--red) ${pendingEnd}% 100%)`;
-    }
-  }
   const bars=document.querySelectorAll('.bar');
   const maxValue=Math.max(...Array.from(bars,bar=>Number(bar.dataset.value||0)),1);
   bars.forEach((bar,index)=>{

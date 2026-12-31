@@ -52,9 +52,13 @@ INSTALLED_APPS = [
 
 # Utilisateur personnalisé (mutuelle ESFORCA)
 AUTH_USER_MODEL = 'membres.Utilisateur'
+AUTHENTICATION_BACKENDS = [
+    'membres.backends.EmailBackend',
+]
 
 # Redirection vers la page de connexion de l'admin
 LOGIN_URL = '/connexion/'
+LOGIN_REDIRECT_URL = '/'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -103,6 +107,7 @@ DATABASES = {
         ssl_require=True,
     )
 }
+DISABLE_SERVER_SIDE_CURSORS = True
 
 
 # Password validation

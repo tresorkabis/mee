@@ -1,8 +1,9 @@
 from django import forms
 from django.contrib.auth.forms import SetPasswordMixin
 from django.contrib.auth.forms import AuthenticationForm
+from django.utils import timezone
 
-from .models import Utilisateur
+from .models import Utilisateur, Contrat, Cotisation, TypeContrat
 
 
 class ConnexionForm(AuthenticationForm):
@@ -34,23 +35,16 @@ class InscriptionEnseignantForm(SetPasswordMixin, forms.ModelForm):
         fields = [
             "first_name",
             "last_name",
+            "postnom",
             "email",
-            "matricule_esforca",
             "telephone",
-            "etablissement",
-            "date_embauche",
         ]
-        widgets = {
-            "date_embauche": forms.DateInput(attrs={"type": "date"}),
-        }
         labels = {
             "first_name": "Prénom",
             "last_name": "Nom",
+            "postnom": "Postnom",
             "email": "Adresse e-mail",
-            "matricule_esforca": "Matricule ESFORCA",
             "telephone": "Téléphone",
-            "etablissement": "Établissement",
-            "date_embauche": "Date d'embauche",
         }
 
     def clean_email(self):
@@ -59,27 +53,186 @@ class InscriptionEnseignantForm(SetPasswordMixin, forms.ModelForm):
             raise forms.ValidationError("Cette adresse e-mail est déjà utilisée.")
         return email
 
-    def clean_matricule_esforca(self):
-        matricule = self.cleaned_data["matricule_esforca"].strip().upper()
-        if Utilisateur.objects.filter(matricule_esforca__iexact=matricule).exists():
-            raise forms.ValidationError("Ce matricule est déjà utilisé.")
-        return matricule
-
     def clean_password2(self):
         password1 = self.cleaned_data.get("password1")
         password2 = self.cleaned_data.get("password2")
         if password1 and password2 and password1 != password2:
             raise forms.ValidationError("Les mots de passe ne correspondent pas.")
-        if password1:
-            self.validate_password_for_user(password1, self.instance)
         return password2
+
+    def _post_clean(self):
+        super()._post_clean()
+        self.validate_password_for_user(self.instance)
 
     def save(self, commit=True):
         utilisateur = super().save(commit=False)
         utilisateur.username = utilisateur.email
         utilisateur.role = "ENSEIGNANT"
         utilisateur.is_active = False
+        utilisateur.matricule_esforca = None
         utilisateur.set_password(self.cleaned_data["password1"])
         if commit:
             utilisateur.save()
         return utilisateur
+
+
+class RepartitionCotisationsForm(forms.Form):
+    contrat = forms.ModelChoiceField(
+        queryset=Contrat.objects.none(),
+        label="Contrat",
+    )
+    montant_recu = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=0.01,
+        label="Montant reçu",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        queryset = Contrat.objects.select_related(
+            "utilisateur",
+            "type_contrat",
+        ).order_by("-annee")
+        self.fields["contrat"].queryset = queryset
+        choix = list(queryset.values_list("pk", "numero_contrat"))
+        self.fields["contrat"].choices = [
+            (pk, numero) for pk, numero in choix
+        ]
+        self.fields["montant_recu"].widget.attrs.update({
+            "min": "0",
+            "step": "0.01",
+        })
+
+
+class CotisationForm(forms.ModelForm):
+    class Meta:
+        model = Cotisation
+        fields = [
+            "contrat",
+            "mois",
+            "annee",
+            "montant",
+            "montant_paye",
+            "date_echeance",
+            "est_payee",
+            "date_paiement",
+        ]
+        widgets = {
+            "date_echeance": forms.DateInput(attrs={"type": "date"}),
+            "date_paiement": forms.DateInput(attrs={"type": "date"}),
+        }
+        labels = {
+            "contrat": "Contrat",
+            "mois": "Mois",
+            "annee": "Année",
+            "montant": "Montant",
+            "montant_paye": "Montant payé",
+            "date_echeance": "Date d'échéance",
+            "est_payee": "Cotisation payée",
+            "date_paiement": "Date de paiement",
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        est_payee = cleaned_data.get("est_payee")
+        date_paiement = cleaned_data.get("date_paiement")
+        montant = cleaned_data.get("montant")
+        if est_payee and montant is not None:
+            cleaned_data["montant_paye"] = montant
+        if est_payee and not date_paiement:
+            cleaned_data["date_paiement"] = timezone.now().date()
+        return cleaned_data
+
+
+class ContratAnneeForm(forms.ModelForm):
+    class Meta:
+        model = Contrat
+        fields = ["annee", "type_contrat"]
+        labels = {
+            "annee": "Année du contrat",
+            "type_contrat": "Type de contrat",
+        }
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        annee_actuelle = timezone.now().year
+        annees = [(annee_actuelle, str(annee_actuelle)), (annee_actuelle + 1, str(annee_actuelle + 1))]
+        self.fields["annee"].widget = forms.Select(choices=annees)
+        self.fields["annee"].widget.choices = annees
+        types = list(
+            TypeContrat.objects.filter(est_actif=True).values_list("pk", "nom", "montant_mensuel")
+        )
+        self.fields["type_contrat"].choices = [
+            (pk, f"{nom} - {montant} USD/mois")
+            for pk, nom, montant in types
+        ]
+
+    def clean_annee(self):
+        annee = self.cleaned_data["annee"]
+        utilisateur = getattr(self, "utilisateur", None)
+        if utilisateur and Contrat.objects.filter(
+            utilisateur=utilisateur,
+            annee=annee,
+        ).exists():
+            raise forms.ValidationError(
+                "Vous avez déjà un contrat pour cette année."
+            )
+        return annee
+
+
+class TypeContratForm(forms.ModelForm):
+    class Meta:
+        model = TypeContrat
+        fields = ["nom", "montant_mensuel", "description", "est_actif"]
+        labels = {
+            "nom": "Nom du type",
+            "montant_mensuel": "Montant mensuel",
+            "description": "Description",
+            "est_actif": "Type actif",
+        }
+        widgets = {
+            "montant_mensuel": forms.NumberInput(
+                attrs={"min": "0", "step": "0.01"}
+            ),
+            "description": forms.Textarea(attrs={"rows": 3}),
+        }
+
+
+class AdministrateurContratForm(forms.ModelForm):
+    class Meta:
+        model = Contrat
+        fields = [
+            "utilisateur",
+            "annee",
+            "type_contrat",
+            "statut",
+        ]
+        labels = {
+            "utilisateur": "Enseignant",
+            "annee": "Année",
+            "type_contrat": "Type de contrat",
+            "statut": "Statut",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        annee_actuelle = timezone.now().year
+        annees = [(annee_actuelle, str(annee_actuelle)), (annee_actuelle + 1, str(annee_actuelle + 1))]
+        self.fields["annee"].widget = forms.Select(choices=annees)
+        self.fields["annee"].widget.choices = annees
+        enseignants = list(
+            Utilisateur.objects.filter(
+                role="ENSEIGNANT",
+                is_active=True,
+            ).values_list("pk", "email")
+        )
+        self.fields["utilisateur"].choices = [
+            (pk, email) for pk, email in enseignants
+        ]
+        types = list(
+            TypeContrat.objects.filter(est_actif=True).values_list("pk", "nom", "montant_mensuel")
+        )
+        self.fields["type_contrat"].choices = [
+            (pk, f"{nom} - {montant} USD/mois")
+            for pk, nom, montant in types
+        ]
