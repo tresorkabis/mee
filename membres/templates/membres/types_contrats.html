@@ -1,74 +1,370 @@
-<!DOCTYPE html>
-{% load static %}
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Types de contrats — Mutuelle ESFORCA</title>
-  <style>
-    :root{--navy:#17243a;--blue:#2563eb;--cyan:#38bdf8;--ink:#172033;--muted:#738097;--line:#e8edf5;--canvas:#f4f7fb}
-    *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--canvas);color:var(--ink)}
-    .topbar h1{font-size:20px}.grid{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,1.4fr);gap:16px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.form-panel{padding:18px}.form-panel h2{margin:0 0 16px;font-size:16px}.field{display:grid;gap:6px;margin-bottom:12px}.field label{font-size:12px;font-weight:700}.field input,.field textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.field input[type="number"]{height:42px}.field input[type="checkbox"]{width:auto}.check{display:flex;align-items:center;gap:8px}.errorlist{margin:4px 0 0;padding:0;list-style:none;color:#b91c1c;font-size:12px}.actions{display:flex;justify-content:flex-end}.button{height:42px;border:0;border-radius:9px;padding:0 16px;background:var(--blue);color:#fff;font:inherit;font-weight:800;cursor:pointer}.message{margin-bottom:14px;padding:12px;border-radius:10px;background:#d1fae5;color:#047857}
-    table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#8a96a8;font-size:10px;text-transform:uppercase;padding:12px 16px;background:#f1f5f9}td{padding:13px 16px;border-top:1px solid var(--line)}tbody tr:nth-child(even){background:#f8fafc}tbody tr:nth-child(odd){background:#fff}tbody tr{transition:.15s}tbody tr:hover{background:#edf4ff}.badge{display:inline-block;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800}.active{background:#d1fae5;color:#047857}.inactive{background:#fee2e2;color:#b91c1c}.actions-cell{width:1%;white-space:nowrap}.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px}.action-btn{height:38px;border:1px solid var(--line);border-radius:9px;padding:0 11px;background:#fff;color:var(--ink);text-decoration:none;font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.action-btn:hover{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}.action-btn.delete{border-color:#fecaca;color:#b91c1c}.action-btn.delete:hover{background:#fef2f2}.action-menu{position:relative}.action-menu summary{list-style:none}.action-menu summary::-webkit-details-marker{display:none}.menu-panel{position:absolute;right:0;top:44px;z-index:10;width:190px;padding:6px;border:1px solid var(--line);border-radius:11px;background:#fff;box-shadow:0 14px 34px rgba(31,41,55,.14)}.menu-panel form,.menu-panel a{width:100%}.menu-panel a,.menu-panel button{height:38px;border:0;border-radius:7px;padding:0 9px;background:#fff;color:var(--ink);text-decoration:none;font:inherit;font-size:12px;display:flex;align-items:center;gap:8px;cursor:pointer}.menu-panel a:hover,.menu-panel button:hover{background:#f1f5f9}.menu-panel .danger{color:#b91c1c}.empty{text-align:center;color:var(--muted);padding:44px}
-    @media(max-width:1100px){.grid{grid-template-columns:1fr}}
-    @media(max-width:700px){.topbar{height:64px}.grid{display:block}.panel{overflow-x:auto;margin-bottom:16px}.panel table{min-width:620px}}
-  </style>
-  <link rel="stylesheet" href="{% static 'membres/app-shell.css' %}?v=20270102-professional-v4">
-</head>
-<body>
-<div class="shell">
-  {% include "membres/sidebar.html" %}
-  <main class="main">
-    <header class="topbar"><h1>Types de contrats</h1></header>
-    <div class="content">
-      {% if messages %}{% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}{% endif %}
-      <div class="grid">
-        <form method="post" class="panel form-panel">
-          {% csrf_token %}
-          <h2>{% if type_a_modifier %}Modifier le type{% else %}Ajouter un type{% endif %}</h2>
-          {% if type_a_modifier %}<input type="hidden" name="type_id" value="{{ type_a_modifier.pk }}">{% endif %}
-          {% for field in form %}
-          <div class="field">
-            {% if field.name == "est_actif" %}<label class="check">{{ field }} {{ field.label }}</label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
-            {% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+{% extends "membres/base.html" %}
+
+{% block title %}Types de contrats — Mutuelle ESFORCA{% endblock %}
+
+{% block breadcrumb %}
+<nav class="ui-breadcrumb" aria-label="Fil d'Ariane">
+  <a href="{% url 'dashboard' %}">Tableau de bord</a>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  <span>Administration</span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  <span aria-current="page">Types de contrats</span>
+</nav>
+{% endblock %}
+
+{% block page_title %}Types de contrats{% endblock %}
+
+{% block topbar_actions %}
+{% if type_a_modifier %}
+<a class="ui-btn ui-btn-secondary" href="{% url 'types_contrats' %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+  <span>Nouvelle formule</span>
+</a>
+{% else %}
+<a class="ui-btn ui-btn-primary" href="#formulaire-type" id="focusFormBtn">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+  <span>Nouvelle formule</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="ui-stats" aria-label="Résumé des formules">
+  <article class="ui-stat">
+    <div class="ui-stat-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">Formules configurées</span>
+      <strong class="ui-stat-value">{{ types|length }}</strong>
+      <span class="ui-stat-meta">Catalogue total</span>
+    </div>
+  </article>
+
+  <article class="ui-stat">
+    <div class="ui-stat-icon is-green" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">Formules actives</span>
+      <strong class="ui-stat-value">{{ nb_types_actifs }}</strong>
+      <span class="ui-stat-meta">{{ nb_types_inactifs }} inactive{{ nb_types_inactifs|pluralize }}</span>
+    </div>
+  </article>
+
+  <article class="ui-stat">
+    <div class="ui-stat-icon is-slate" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">Contrats rattachés</span>
+      <strong class="ui-stat-value">{{ total_contrats_lies }}</strong>
+      <span class="ui-stat-meta">Toutes années confondues</span>
+    </div>
+  </article>
+</section>
+
+<section class="ui-card{% if type_a_modifier %} is-editing{% endif %}" id="formulaire-type" aria-labelledby="type-form-heading">
+  <div class="ui-card-header">
+    <div class="ui-card-heading">
+      <h2 class="ui-card-title" id="type-form-heading">
+        {% if type_a_modifier %}Modifier la formule « {{ type_a_modifier.nom }} »{% else %}Nouveau type de contrat{% endif %}
+      </h2>
+      <p class="ui-card-subtitle">
+        {% if type_a_modifier %}
+        Mettez à jour le tarif, la description ou la disponibilité de cette formule.
+        {% else %}
+        Créez une formule claire avec son tarif mensuel pour les adhésions de la mutuelle.
+        {% endif %}
+      </p>
+    </div>
+    <span class="ui-mode-pill{% if type_a_modifier %} is-editing{% endif %}">
+      <span class="ui-mode-pill-dot" aria-hidden="true"></span>
+      {% if type_a_modifier %}Mode édition{% else %}Création{% endif %}
+    </span>
+  </div>
+
+  <form method="post" action="{% url 'types_contrats' %}" aria-labelledby="type-form-heading" id="typeContratForm">
+    {% csrf_token %}
+    {% if type_a_modifier %}
+    <input type="hidden" name="type_id" value="{{ type_a_modifier.pk }}">
+    {% endif %}
+
+    <div class="ui-form-body">
+      {% if form.non_field_errors %}
+      <div class="ui-error-summary" role="alert">
+        <strong>Veuillez corriger les erreurs suivantes :</strong>
+        <ul>{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+
+      <div class="ui-form-grid is-weighted">
+        <div class="ui-field">
+          <label class="ui-label" for="{{ form.nom.id_for_label }}">
+            {{ form.nom.label }}
+            <span class="ui-required" aria-hidden="true">*</span>
+          </label>
+          {{ form.nom }}
+          {% if form.nom.errors %}<ul class="ui-field-errors" role="alert">{% for error in form.nom.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="{{ form.montant_mensuel.id_for_label }}">
+            {{ form.montant_mensuel.label }}
+            <span class="ui-required" aria-hidden="true">*</span>
+          </label>
+          <div class="ui-input-group">
+            {{ form.montant_mensuel }}
+            <span class="ui-input-suffix" aria-hidden="true">USD / mois</span>
           </div>
-          {% endfor %}
-          <div class="actions"><button class="button" type="submit">{% if type_a_modifier %}Modifier{% else %}Ajouter{% endif %}</button></div>
-        </form>
-        <section class="panel">
-          {% if types %}
-          <table><thead><tr><th>Nom</th><th>Montant mensuel</th><th>Description</th><th>Statut</th><th></th></tr></thead><tbody>
-            {% for type in types %}
-            <tr>
-              <td><strong>{{ type.nom }}</strong></td>
-              <td>{{ type.montant_mensuel }} USD</td>
-              <td>{{ type.description|default:"-" }}</td>
-              <td>{% if type.est_actif %}<span class="badge active">Actif</span>{% else %}<span class="badge inactive">Inactif</span>{% endif %}</td>
-              <td class="actions-cell">
-                <div class="row-actions">
-                  <details class="action-menu">
-                    <summary class="action-btn" title="Actions"><span>⋯</span><span>Actions</span></summary>
-                    <div class="menu-panel">
-                      <a href="{% url 'types_contrats' %}?edit={{ type.pk }}"><span>✎</span> Modifier</a>
-                      {% if not type.contrats.exists %}
-                      <form method="post" onsubmit="return confirm('Supprimer ce type de contrat ?');">
-                        {% csrf_token %}
-                        <input type="hidden" name="delete_type_id" value="{{ type.pk }}">
-                        <button class="danger" type="submit"><span>🗑</span> Supprimer</button>
-                      </form>
-                      {% endif %}
-                    </div>
-                  </details>
-                </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody></table>
-          {% else %}<p class="empty">Aucun type de contrat configuré.</p>{% endif %}
-        </section>
+          {% if form.montant_mensuel.errors %}<ul class="ui-field-errors" role="alert">{% for error in form.montant_mensuel.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="ui-field is-full">
+          <label class="ui-label" for="{{ form.description.id_for_label }}">
+            {{ form.description.label }}
+            <span class="ui-optional">(optionnel)</span>
+          </label>
+          {{ form.description }}
+          <span class="ui-field-hint">Visible pour identifier rapidement les avantages inclus dans cette formule.</span>
+          {% if form.description.errors %}<ul class="ui-field-errors" role="alert">{% for error in form.description.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="ui-field is-full">
+          <label class="ui-switch-card" for="{{ form.est_actif.id_for_label }}">
+            <span class="ui-switch-copy">
+              <span class="ui-switch-title">{{ form.est_actif.label }}</span>
+              <span class="ui-switch-desc">Les formules actives sont immédiatement proposées lors de la création d'un nouveau contrat.</span>
+            </span>
+            <span class="ui-switch">
+              {{ form.est_actif }}
+              <span class="ui-switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+          {% if form.est_actif.errors %}<ul class="ui-field-errors" role="alert">{% for error in form.est_actif.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
       </div>
     </div>
-  </main>
-</div>
-</body>
-</html>
+
+    <div class="ui-form-footer">
+      <span class="ui-form-note">Les champs marqués d'un astérisque (*) sont obligatoires.</span>
+      <div class="ui-form-actions">
+        {% if type_a_modifier %}
+        <a class="ui-btn ui-btn-secondary" href="{% url 'types_contrats' %}">Annuler</a>
+        {% endif %}
+        <button class="ui-btn ui-btn-primary" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+          <span>{% if type_a_modifier %}Enregistrer les modifications{% else %}Enregistrer la formule{% endif %}</span>
+        </button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="ui-card" aria-labelledby="types-table-heading">
+  <div class="ui-card-header">
+    <div class="ui-card-heading">
+      <h2 class="ui-card-title" id="types-table-heading">Formules configurées</h2>
+      <p class="ui-card-subtitle">Consultez, modifiez ou supprimez les types de contrats disponibles.</p>
+    </div>
+
+    {% if types %}
+    <search class="ui-table-tools" aria-label="Filtrer les formules">
+      <label class="ui-search">
+        <span class="ui-sr-only">Rechercher une formule</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="typeSearch" placeholder="Rechercher une formule..." autocomplete="off">
+      </label>
+      <div class="ui-segmented" role="group" aria-label="Filtrer par statut">
+        <button type="button" class="ui-seg-btn" data-filter="all" aria-pressed="true">Toutes</button>
+        <button type="button" class="ui-seg-btn" data-filter="active" aria-pressed="false">Actives</button>
+        <button type="button" class="ui-seg-btn" data-filter="inactive" aria-pressed="false">Inactives</button>
+      </div>
+    </search>
+    {% endif %}
+  </div>
+
+  {% if types %}
+  <div class="ui-table-wrapper" tabindex="0" role="region" aria-labelledby="types-table-heading">
+    <table class="ui-table" id="typesTable">
+      <caption class="ui-sr-only">Liste des types de contrats de la mutuelle ESFORCA</caption>
+      <thead>
+        <tr>
+          <th scope="col">Formule</th>
+          <th scope="col" class="is-num">Tarif mensuel</th>
+          <th scope="col">Contrats liés</th>
+          <th scope="col">Statut</th>
+          <th scope="col" class="is-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for type in types %}
+        <tr
+          class="{% if type_a_modifier and type_a_modifier.pk == type.pk %}is-current-edit{% endif %}"
+          data-status="{% if type.est_actif %}active{% else %}inactive{% endif %}"
+          data-search="{{ type.nom|lower }} {{ type.description|default:''|lower }}"
+        >
+          <th scope="row">
+            <div class="ui-cell-stack">
+              <span class="ui-cell-primary">{{ type.nom }}</span>
+              <span class="ui-cell-secondary">{{ type.description|default:"Aucune description renseignée." }}</span>
+            </div>
+          </th>
+          <td class="is-num" data-label="Tarif">
+            <span class="ui-price"><strong>{{ type.montant_mensuel|floatformat:2 }}</strong><span>USD / mois</span></span>
+          </td>
+          <td data-label="Contrats">
+            {% if type.nb_contrats %}
+            <span class="ui-count-pill">{{ type.nb_contrats }} contrat{{ type.nb_contrats|pluralize }}</span>
+            {% else %}
+            <span class="ui-count-pill is-zero">Aucun contrat</span>
+            {% endif %}
+          </td>
+          <td data-label="Statut">
+            {% if type.est_actif %}
+            <span class="ui-status-badge is-success">Actif</span>
+            {% else %}
+            <span class="ui-status-badge is-neutral">Inactif</span>
+            {% endif %}
+          </td>
+          <td class="is-actions">
+            <div class="ui-row-actions">
+              <a class="ui-btn ui-btn-secondary ui-btn-sm" href="{% url 'types_contrats' %}?edit={{ type.pk }}#formulaire-type" aria-label="Modifier {{ type.nom }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                <span>Modifier</span>
+              </a>
+              {% if not type.nb_contrats %}
+              <button type="button" class="ui-btn ui-btn-ghost-danger ui-btn-sm js-delete-trigger" data-type-id="{{ type.pk }}" data-type-name="{{ type.nom }}" aria-label="Supprimer {{ type.nom }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                <span>Supprimer</span>
+              </button>
+              {% else %}
+              <button type="button" class="ui-btn ui-btn-ghost-danger ui-btn-sm" disabled title="Impossible de supprimer : utilisé par {{ type.nb_contrats }} contrat{{ type.nb_contrats|pluralize }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Lié</span>
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ui-empty ui-hidden" id="noFilterResults">
+    <div class="ui-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </div>
+    <h3>Aucune formule ne correspond</h3>
+    <p>Essayez un autre mot-clé ou réinitialisez les filtres de statut.</p>
+    <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" id="resetFiltersBtn">Réinitialiser les filtres</button>
+  </div>
+  {% else %}
+  <div class="ui-empty">
+    <div class="ui-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+    </div>
+    <h3>Aucun type de contrat configuré</h3>
+    <p>Ajoutez votre première formule ci-dessus pour permettre la création de contrats annuels.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block dialogs %}
+<dialog class="ui-dialog" id="deleteDialog" aria-labelledby="deleteDialogTitle" closedby="any">
+  <form method="post" action="{% url 'types_contrats' %}" id="deleteForm">
+    {% csrf_token %}
+    <input type="hidden" name="delete_type_id" id="deleteTypeId" value="">
+    <div class="ui-dialog-body">
+      <div class="ui-dialog-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </div>
+      <h1 class="ui-dialog-title" id="deleteDialogTitle">Supprimer cette formule ?</h1>
+      <p class="ui-dialog-text">
+        Vous êtes sur le point de supprimer définitivement la formule <strong id="deleteTypeName"></strong>.
+        Cette action est irréversible.
+      </p>
+    </div>
+    <div class="ui-dialog-footer">
+      <button type="button" class="ui-btn ui-btn-secondary" id="cancelDeleteBtn" autofocus>Annuler</button>
+      <button type="submit" class="ui-btn ui-btn-danger">Supprimer définitivement</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (() => {
+    document.getElementById('focusFormBtn')?.addEventListener('click', () => {
+      const nameInput = document.getElementById('{{ form.nom.id_for_label }}');
+      if (nameInput) requestAnimationFrame(() => nameInput.focus());
+    });
+
+    const searchInput = document.getElementById('typeSearch');
+    const filterButtons = Array.from(document.querySelectorAll('.ui-seg-btn'));
+    const tableWrapper = document.querySelector('.ui-table-wrapper');
+    const rows = Array.from(document.querySelectorAll('#typesTable tbody tr'));
+    const noResults = document.getElementById('noFilterResults');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+    let activeFilter = 'all';
+
+    function applyFilters() {
+      if (!rows.length) return;
+      const term = (searchInput?.value || '').trim().toLowerCase();
+      let visibleCount = 0;
+
+      rows.forEach((row) => {
+        const matchesStatus = activeFilter === 'all' || row.dataset.status === activeFilter;
+        const matchesText = !term || (row.dataset.search || '').includes(term);
+        const show = matchesStatus && matchesText;
+        row.classList.toggle('ui-hidden', !show);
+        if (show) visibleCount += 1;
+      });
+
+      tableWrapper?.classList.toggle('ui-hidden', visibleCount === 0);
+      noResults?.classList.toggle('ui-hidden', visibleCount > 0);
+    }
+
+    searchInput?.addEventListener('input', applyFilters);
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter || 'all';
+        filterButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === btn)));
+        applyFilters();
+      });
+    });
+
+    resetFiltersBtn?.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      activeFilter = 'all';
+      filterButtons.forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.filter === 'all')));
+      applyFilters();
+      searchInput?.focus();
+    });
+
+    const deleteDialog = document.getElementById('deleteDialog');
+    const deleteTypeId = document.getElementById('deleteTypeId');
+    const deleteTypeName = document.getElementById('deleteTypeName');
+
+    document.querySelectorAll('.js-delete-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!deleteDialog || !deleteTypeId || !deleteTypeName) return;
+        deleteTypeId.value = btn.dataset.typeId || '';
+        deleteTypeName.textContent = btn.dataset.typeName || '';
+        deleteDialog.showModal();
+      });
+    });
+
+    document.getElementById('cancelDeleteBtn')?.addEventListener('click', () => deleteDialog?.close());
+
+    const mainForm = document.getElementById('typeContratForm');
+    mainForm?.addEventListener('submit', () => {
+      const submitBtn = mainForm.querySelector('button[type="submit"]');
+      if (submitBtn && mainForm.checkValidity()) submitBtn.disabled = true;
+    });
+  })();
+</script>
+{% endblock %}

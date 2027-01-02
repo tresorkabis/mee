@@ -1,155 +1,331 @@
-<!DOCTYPE html>
-{% load static %}
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard — Mutuelle ESFORCA</title>
-<style>
-  :root{--navy:#17243a;--blue:#2563eb;--cyan:#38bdf8;--green:#10b981;--amber:#f59e0b;--red:#ef4444;--ink:#172033;--muted:#738097;--line:#e8edf5;--surface:#fff;--canvas:#f4f7fb}
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--canvas);color:var(--ink)}
-  button,input{font:inherit}
-  a{text-decoration:none;color:inherit}
-  .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(12px)}
-  .topbar h1{font-size:20px}.topbar p{color:var(--muted);font-size:12px;margin-top:3px}
-  .top-actions{display:flex;align-items:center;gap:10px}
-  .icon-btn,.logout{height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);display:grid;place-items:center}
-  .icon-btn{width:38px}.logout{padding:0 12px;font-size:13px}
-  .toolbar{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}
-  .toolbar h2{font-size:16px}.toolbar p{color:var(--muted);font-size:12px;margin-top:4px}
-  .filters{display:flex;gap:8px}
-  .search{position:relative}.search input{width:220px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px 0 36px;background:#fff;outline:none}
-  .search input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(59,130,246,.1)}.search:before{content:"⌕";position:absolute;left:12px;top:8px;color:#94a3b8}
-  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(31,41,55,.04);animation:rise .45s ease both}
-  .card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}.card:nth-child(4){animation-delay:.18s}
-  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .card-head{display:flex;justify-content:space-between;align-items:center}.card-label{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-  .card-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#eef4ff}
-  .card-icon.green{background:#ecfdf5;color:#059669}.card-icon.amber{background:#fffbeb;color:#d97706}.card-icon.red{background:#fef2f2;color:#dc2626}
-  .value{font-size:30px;font-weight:800;margin:14px 0 5px}.sub{font-size:12px;color:var(--muted)}
-  .chart-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px}
-  .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(31,41,55,.04)}
-  .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panel-head h2{font-size:14px}.panel-head span{font-size:11px;color:var(--muted)}
-  .legend{display:flex;gap:14px;font-size:11px;color:var(--muted)}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
-  .bar-chart{height:220px;display:flex;align-items:end;gap:12px;border-bottom:1px solid var(--line);padding:18px 8px 0}
-  .bar-item{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px}.bar{width:min(44px,70%);border-radius:8px 8px 2px 2px;background:linear-gradient(180deg,#60a5fa,#2563eb);animation:grow .7s ease both;transform-origin:bottom}
-  @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}.bar-label{font-size:10px;color:var(--muted)}
-  .donut-wrap{min-height:220px;display:flex;align-items:center;justify-content:center;gap:28px}.donut{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) 0 50%,var(--amber) 50% 82%,var(--red) 82% 100%);position:relative}
-  .donut:after{content:"";width:96px;height:96px;border-radius:50%;background:#fff;position:absolute}.donut-center{z-index:1;text-align:center}.donut-center strong{display:block;font-size:24px}.donut-center span{font-size:10px;color:var(--muted)}
-  .donut-legend{display:grid;gap:10px;font-size:12px}.donut-legend div{display:flex;justify-content:space-between;gap:22px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
-  .table-panel{padding:0;overflow:hidden}.table-toolbar{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.tabs{display:flex;gap:6px}.tab{border:0;background:transparent;border-radius:8px;padding:7px 10px;color:var(--muted);cursor:pointer;font-size:12px}.tab.active{background:#eff6ff;color:#2563eb}
-  .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:#8a96a8;font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:11px 18px;background:#fafbfc}td{padding:13px 18px;border-top:1px solid var(--line)}tbody tr{transition:.15s}tbody tr:hover{background:#f8fafc}
-  .badge{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:700}.badge.ok{background:#d1fae5;color:#047857}.badge.pending{background:#fef3c7;color:#a16207}.badge.refuse{background:#fee2e2;color:#b91c1c}.badge.encours{background:#dbeafe;color:#1d4ed8}
-  .money{text-align:right}.empty{text-align:center;color:var(--muted);padding:32px}.hidden{display:none!important}
-  @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-grid{grid-template-columns:1fr}}
-  @media(max-width:700px){.topbar{height:64px;padding:0 16px}.topbar p,.logout{display:none}.toolbar{align-items:flex-start}.toolbar p{display:none}.filters{width:100%}.search{flex:1}.search input{width:100%}.cards{grid-template-columns:1fr 1fr;gap:10px}.card{padding:14px}.value{font-size:24px}.chart-grid{gap:10px}.donut-wrap{gap:12px}.table-panel{margin-top:10px}.table-toolbar{align-items:flex-start;gap:10px}.tabs{overflow-x:auto}.table-wrap table{min-width:620px}}
-  @media(max-width:430px){.cards{grid-template-columns:1fr}.top-actions{display:none}.toolbar{flex-direction:column}.filters{width:100%}.donut-wrap{flex-direction:column}}
-  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-<link rel="stylesheet" href="{% static 'membres/app-shell.css' %}?v=20270102-professional-v4">
-</head>
-<body>
-<div class="shell">
-  {% include "membres/sidebar.html" %}
-  <main class="main" id="top">
-    <header class="topbar">
-      <div><h1>Tableau de bord</h1><p>{{ today|date:"l d F Y" }}</p></div>
-      <div class="top-actions">{% if is_admin %}<a class="icon-btn" href="/admin/" title="Administration">⚙</a>{% endif %}<a class="logout" href="{% url 'logout' %}">Déconnexion</a></div>
-    </header>
-    <div class="content">
-      <div class="toolbar">
-        <div><h2>Vue d'ensemble</h2><p>Situation actuelle de la mutuelle</p></div>
-        <div class="filters"><label class="search"><input id="globalSearch" type="search" placeholder="Rechercher..."></label></div>
+{% extends "membres/base.html" %}
+
+{% block title %}Tableau de bord — Mutuelle ESFORCA{% endblock %}
+
+{% block breadcrumb %}
+<nav class="ui-breadcrumb" aria-label="Fil d'Ariane">
+  <span>Mutuelle ESFORCA</span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  <span aria-current="page">{{ today|date:"l d F Y" }}</span>
+</nav>
+{% endblock %}
+
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block topbar_actions %}
+{% if is_admin %}
+<a class="ui-btn ui-btn-secondary ui-btn-icon" href="/admin/" title="Administration Django" aria-label="Administration Django">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+</a>
+{% endif %}
+<a class="ui-btn ui-btn-secondary" href="{% url 'logout' %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+  <span>Déconnexion</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Indicateurs clés -->
+<section class="ui-stats{% if is_admin %} is-4{% else %} is-3{% endif %}" aria-label="Indicateurs principaux">
+  <article class="ui-stat">
+    <div class="ui-stat-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">{% if is_admin %}Enseignants{% else %}Mon compte{% endif %}</span>
+      <strong class="ui-stat-value">{{ nb_enseignants }}</strong>
+      <span class="ui-stat-meta">{{ nb_enseignants_actifs }} actif{{ nb_enseignants_actifs|pluralize }}</span>
+    </div>
+  </article>
+
+  <article class="ui-stat">
+    <div class="ui-stat-icon is-green" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">Contrats actifs</span>
+      <strong class="ui-stat-value">{{ nb_contrats_en_cours }}</strong>
+      <span class="ui-stat-meta">{{ nb_contrats }} au total</span>
+    </div>
+  </article>
+
+  <article class="ui-stat">
+    <div class="ui-stat-icon is-amber" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">Cotisations impayées</span>
+      <strong class="ui-stat-value">{{ nb_impayes }}</strong>
+      <span class="ui-stat-meta">{{ montant_impaye|floatformat:2 }} USD dus</span>
+    </div>
+  </article>
+
+  {% if is_admin %}
+  <a class="ui-stat" href="{% url 'pending_registrations' %}">
+    <div class="ui-stat-icon {% if nb_demandes_en_attente %}is-red{% else %}is-slate{% endif %}" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">Demandes en attente</span>
+      <strong class="ui-stat-value">{{ nb_demandes_en_attente }}</strong>
+      <span class="ui-stat-meta">{% if nb_demandes_en_attente %}À examiner{% else %}Tout est à jour{% endif %}</span>
+    </div>
+  </a>
+  {% endif %}
+</section>
+
+<!-- Vue graphique & accès rapides -->
+<section class="ui-overview-grid" aria-label="Synthèse des cotisations">
+  <article class="ui-card">
+    <div class="ui-card-header">
+      <div class="ui-card-heading">
+        <h2 class="ui-card-title">État des cotisations</h2>
+        <p class="ui-card-subtitle">Répartition globale entre cotisations soldées et en attente.</p>
+      </div>
+      <span class="ui-mode-pill">Vue globale</span>
+    </div>
+    <div class="ui-chart-body" id="cotisationMeters" data-paid="{{ nb_payees|default:0 }}" data-unpaid="{{ nb_impayes|default:0 }}">
+      <div class="ui-meter-row">
+        <div class="ui-meter-head">
+          <span class="ui-meter-label"><span class="ui-dot is-green" aria-hidden="true"></span>Cotisations payées</span>
+          <span class="ui-meter-value">{{ nb_payees }} <span style="color:var(--ui-muted);font-weight:500" id="paidPct"></span></span>
+        </div>
+        <div class="ui-meter-track" role="progressbar" aria-label="Cotisations payées">
+          <div class="ui-meter-fill is-green" id="paidBar"></div>
+        </div>
       </div>
 
-      <section class="cards" aria-label="Indicateurs principaux">
-        <article class="card"><div class="card-head"><span class="card-label">Enseignants</span><span class="card-icon">👥</span></div><div class="value">{{ nb_enseignants }}</div><div class="sub">{{ nb_enseignants_actifs }} actifs</div></article>
-        <article class="card"><div class="card-head"><span class="card-label">Contrats actifs</span><span class="card-icon green">✓</span></div><div class="value">{{ nb_contrats_en_cours }}</div><div class="sub">{{ nb_contrats }} au total</div></article>
-        <article class="card"><div class="card-head"><span class="card-label">Impayés</span><span class="card-icon amber">USD</span></div><div class="value">{{ nb_impayes }}</div><div class="sub">{{ montant_impaye }} USD</div></article>
-        {% if is_admin %}<a class="card" href="{% url 'pending_registrations' %}"><div class="card-head"><span class="card-label">Demandes en attente</span><span class="card-icon red">!</span></div><div class="value">{{ nb_demandes_en_attente }}</div><div class="sub">À approuver</div></a>{% endif %}
-      </section>
-
-      <section class="chart-grid">
-        <article class="panel">
-          <div class="panel-head"><div><h2>État des cotisations</h2><span>Répartition globale</span></div><div class="legend"><span><i style="background:var(--green)"></i>Payées</span><span><i style="background:var(--amber)"></i>Impayées</span></div></div>
-          <div class="bar-chart" id="cotisationChart" aria-label="Graphique des cotisations">
-            <div class="bar-item"><div class="bar" style="height:{% if nb_payees or nb_impayes %}{{ nb_payees|default:0 }}{% else %}0{% endif %}px" data-value="{{ nb_payees }}"></div><span class="bar-label">Payées · {{ nb_payees }}</span></div>
-            <div class="bar-item"><div class="bar" style="height:{% if nb_payees or nb_impayes %}{{ nb_impayes|default:0 }}{% else %}0{% endif %}px" data-value="{{ nb_impayes }}"></div><span class="bar-label">Impayées · {{ nb_impayes }}</span></div>
-          </div>
-        </article>
-      </section>
-
-      {% if is_admin %}
-      <section class="panel table-panel" id="inscriptions" style="margin-top:16px">
-        <div class="table-toolbar">
-          <div><h2>Demandes d'inscription en attente</h2></div>
-          <a class="tab active" href="{% url 'pending_registrations' %}">Voir les demandes</a>
+      <div class="ui-meter-row">
+        <div class="ui-meter-head">
+          <span class="ui-meter-label"><span class="ui-dot is-amber" aria-hidden="true"></span>Cotisations impayées</span>
+          <span class="ui-meter-value">{{ nb_impayes }} <span style="color:var(--ui-muted);font-weight:500" id="unpaidPct"></span></span>
         </div>
-        {% if demandes_en_attente %}
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Enseignant</th><th>Email</th><th>Téléphone</th><th>Date</th></tr></thead>
-            <tbody>
-              {% for demande in demandes_en_attente %}
-              <tr>
-                <td><strong>{{ demande.nom_complet }}</strong></td>
-                <td>{{ demande.email }}</td>
-                <td>{{ demande.telephone|default:"-" }}</td>
-                <td>{{ demande.date_joined|date:"d/m/Y H:i" }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+        <div class="ui-meter-track" role="progressbar" aria-label="Cotisations impayées">
+          <div class="ui-meter-fill is-amber" id="unpaidBar"></div>
         </div>
-        {% else %}
-        <p class="empty">Aucune demande en attente.</p>
-        {% endif %}
-      </section>
-      {% endif %}
-
-      <section class="panel table-panel" id="cotisations">
-        <div class="table-toolbar"><div><h2>Cotisations récentes</h2></div><div class="tabs" data-table="cotisationsTable"><button class="tab active" data-status="all">Toutes</button><button class="tab" data-status="paid">Payées</button><button class="tab" data-status="unpaid">Impayées</button></div></div>
-        {% if cotisations_recentes %}
-        <div class="table-wrap"><table id="cotisationsTable"><thead><tr><th>Période</th><th>Contrat</th><th class="money">Montant</th><th>Échéance</th><th>Statut</th></tr></thead><tbody>
-          {% for c in cotisations_recentes %}<tr data-status="{% if c.est_payee %}paid{% else %}unpaid{% endif %}" data-search="{{ c.mois }}/{{ c.annee }} {{ c.contrat.numero_contrat }} {% if c.est_payee %}payee{% else %}impayee{% endif %}"><td>{{ c.mois }}/{{ c.annee }}</td><td><strong>{{ c.contrat.numero_contrat }}</strong></td><td class="money">{{ c.montant }} USD</td><td>{{ c.date_echeance|date:"d/m/Y" }}</td><td><span class="badge {% if c.est_payee %}ok{% else %}pending{% endif %}">{% if c.est_payee %}Payée{% else %}Impayée{% endif %}</span></td></tr>{% endfor %}
-        </tbody></table></div>
-        {% else %}<p class="empty">Aucune cotisation.</p>{% endif %}
-      </section>
-
+      </div>
     </div>
-  </main>
-</div>
+  </article>
+
+  <article class="ui-card">
+    <div class="ui-rate-box">
+      <span class="ui-stat-label">Taux de paiement</span>
+      <div class="ui-rate-value"><strong id="collectionRate">0</strong><span>%</span></div>
+      <p class="ui-rate-meta" style="margin:0">{{ nb_payees }} payée{{ nb_payees|pluralize }} sur un total suivi de <span id="totalCotisations">0</span> appel{{ nb_payees|add:nb_impayes|pluralize }}.</p>
+      <div class="ui-quick-links">
+        <a class="ui-quick-link" href="{% url 'cotisations' %}">
+          <span>Gérer les cotisations</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+        <a class="ui-quick-link" href="{% url 'contrats' %}">
+          <span>Consulter les contrats</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+        {% if is_admin %}
+        <a class="ui-quick-link" href="{% url 'types_contrats' %}">
+          <span>Configurer les formules</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+</section>
+
+{% if is_admin %}
+<!-- Demandes d'inscription en attente -->
+<section class="ui-card" id="inscriptions" aria-labelledby="pending-heading">
+  <div class="ui-card-header">
+    <div class="ui-card-heading">
+      <h2 class="ui-card-title" id="pending-heading">Demandes d'inscription en attente</h2>
+      <p class="ui-card-subtitle">Comptes enseignants en attente de validation.</p>
+    </div>
+    <a class="ui-btn ui-btn-secondary ui-btn-sm" href="{% url 'pending_registrations' %}">
+      <span>Voir toutes les demandes</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+    </a>
+  </div>
+  {% if demandes_en_attente %}
+  <div class="ui-table-wrapper" tabindex="0" role="region" aria-labelledby="pending-heading">
+    <table class="ui-table">
+      <thead>
+        <tr>
+          <th scope="col">Enseignant</th>
+          <th scope="col">Adresse e-mail</th>
+          <th scope="col">Téléphone</th>
+          <th scope="col">Date de demande</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for demande in demandes_en_attente %}
+        <tr>
+          <th scope="row">
+            <div class="ui-user-chip">
+              <span class="ui-user-avatar" aria-hidden="true">{{ demande.first_name|first|default:demande.email|first|upper }}</span>
+              <span class="ui-cell-primary">{{ demande.nom_complet }}</span>
+            </div>
+          </th>
+          <td data-label="E-mail">{{ demande.email }}</td>
+          <td data-label="Téléphone">{{ demande.telephone|default:"—" }}</td>
+          <td data-label="Date">{{ demande.date_joined|date:"d/m/Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="ui-empty">
+    <div class="ui-empty-icon is-green" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+    </div>
+    <h3>Aucune demande en attente</h3>
+    <p>Toutes les demandes d'inscription ont été traitées.</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- Cotisations récentes -->
+<section class="ui-card" id="cotisations" aria-labelledby="recent-heading">
+  <div class="ui-card-header">
+    <div class="ui-card-heading">
+      <h2 class="ui-card-title" id="recent-heading">Cotisations récentes</h2>
+      <p class="ui-card-subtitle">Les 10 derniers appels de cotisation enregistrés.</p>
+    </div>
+    {% if cotisations_recentes %}
+    <search class="ui-table-tools" aria-label="Filtrer les cotisations récentes">
+      <label class="ui-search">
+        <span class="ui-sr-only">Rechercher une cotisation</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="globalSearch" type="search" placeholder="Rechercher un contrat..." autocomplete="off">
+      </label>
+      <div class="ui-segmented" role="group" aria-label="Filtrer par statut">
+        <button type="button" class="ui-seg-btn" data-status="all" aria-pressed="true">Toutes</button>
+        <button type="button" class="ui-seg-btn" data-status="paid" aria-pressed="false">Payées</button>
+        <button type="button" class="ui-seg-btn" data-status="unpaid" aria-pressed="false">Impayées</button>
+      </div>
+    </search>
+    {% endif %}
+  </div>
+
+  {% if cotisations_recentes %}
+  <div class="ui-table-wrapper" tabindex="0" role="region" aria-labelledby="recent-heading">
+    <table class="ui-table" id="cotisationsTable">
+      <thead>
+        <tr>
+          <th scope="col">Contrat</th>
+          <th scope="col">Période</th>
+          <th scope="col" class="is-num">Montant</th>
+          <th scope="col">Échéance</th>
+          <th scope="col">Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cotisations_recentes %}
+        <tr
+          data-status="{% if c.est_payee %}paid{% else %}unpaid{% endif %}"
+          data-search="{{ c.mois|stringformat:'02d' }}/{{ c.annee }} {{ c.contrat.numero_contrat|lower }} {{ c.contrat.utilisateur.nom_complet|lower }}"
+        >
+          <th scope="row">
+            <div class="ui-cell-stack">
+              <span class="ui-cell-primary is-mono">{{ c.contrat.numero_contrat }}</span>
+              {% if is_admin %}<span class="ui-cell-secondary">{{ c.contrat.utilisateur.nom_complet }}</span>{% endif %}
+            </div>
+          </th>
+          <td data-label="Période">{{ c.mois|stringformat:"02d" }}/{{ c.annee }}</td>
+          <td class="is-num" data-label="Montant">
+            <span class="ui-price"><strong>{{ c.montant|floatformat:2 }}</strong><span>USD</span></span>
+          </td>
+          <td data-label="Échéance">{{ c.date_echeance|date:"d/m/Y" }}</td>
+          <td data-label="Statut">
+            {% if c.est_payee %}
+            <span class="ui-status-badge is-success">Payée</span>
+            {% else %}
+            <span class="ui-status-badge is-warning">Impayée</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="ui-empty ui-hidden" id="noDashResults">
+    <div class="ui-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </div>
+    <h3>Aucun résultat</h3>
+    <p>Aucune cotisation récente ne correspond à votre recherche.</p>
+  </div>
+  {% else %}
+  <div class="ui-empty">
+    <div class="ui-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    </div>
+    <h3>Aucune cotisation enregistrée</h3>
+    <p>Les derniers appels de cotisation apparaîtront ici dès qu'ils seront créés.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-  const search=document.getElementById('globalSearch');
-  const tables=[document.getElementById('cotisationsTable')];
-  function applyTableFilters(){
-    const term=(search?.value||'').toLowerCase();
-    tables.forEach(table=>{
-      if(!table)return;
-      table.querySelectorAll('tbody tr').forEach(row=>{
-        const tab=document.querySelector('.tabs[data-table="'+table.id+'"]');
-        const active=tab?.querySelector('.tab.active')?.dataset.status||'all';
-        const statusMatch=active==='all'||row.dataset.status===active;
-        const searchMatch=!term||(row.dataset.search||row.textContent).toLowerCase().includes(term);
-        row.classList.toggle('hidden',!(statusMatch&&searchMatch));
+  (() => {
+    const meters = document.getElementById('cotisationMeters');
+    if (meters) {
+      const paid = Number(meters.dataset.paid || 0);
+      const unpaid = Number(meters.dataset.unpaid || 0);
+      const total = paid + unpaid;
+      const paidPercent = total > 0 ? Math.round((paid / total) * 100) : 0;
+      const unpaidPercent = total > 0 ? 100 - paidPercent : 0;
+
+      const paidBar = document.getElementById('paidBar');
+      const unpaidBar = document.getElementById('unpaidBar');
+      const paidPct = document.getElementById('paidPct');
+      const unpaidPct = document.getElementById('unpaidPct');
+      const rateEl = document.getElementById('collectionRate');
+      const totalEl = document.getElementById('totalCotisations');
+
+      if (paidBar) paidBar.style.width = `${paidPercent}%`;
+      if (unpaidBar) unpaidBar.style.width = `${unpaidPercent}%`;
+      if (paidPct) paidPct.textContent = `(${paidPercent}%)`;
+      if (unpaidPct) unpaidPct.textContent = `(${unpaidPercent}%)`;
+      if (rateEl) rateEl.textContent = String(paidPercent);
+      if (totalEl) totalEl.textContent = String(total);
+    }
+
+    const searchInput = document.getElementById('globalSearch');
+    const segButtons = Array.from(document.querySelectorAll('.ui-seg-btn'));
+    const tableWrapper = document.querySelector('#cotisations .ui-table-wrapper');
+    const rows = Array.from(document.querySelectorAll('#cotisationsTable tbody tr'));
+    const noResults = document.getElementById('noDashResults');
+    let activeStatus = 'all';
+
+    function applyFilters() {
+      if (!rows.length) return;
+      const term = (searchInput?.value || '').trim().toLowerCase();
+      let visible = 0;
+
+      rows.forEach((row) => {
+        const statusOk = activeStatus === 'all' || row.dataset.status === activeStatus;
+        const textOk = !term || (row.dataset.search || '').includes(term);
+        const show = statusOk && textOk;
+        row.classList.toggle('ui-hidden', !show);
+        if (show) visible += 1;
+      });
+
+      tableWrapper?.classList.toggle('ui-hidden', visible === 0);
+      noResults?.classList.toggle('ui-hidden', visible > 0);
+    }
+
+    searchInput?.addEventListener('input', applyFilters);
+    segButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeStatus = btn.dataset.status || 'all';
+        segButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === btn)));
+        applyFilters();
       });
     });
-  }
-  search?.addEventListener('input',applyTableFilters);
-  document.querySelectorAll('.tabs').forEach(tabs=>{
-    tabs.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
-      tabs.querySelectorAll('.tab').forEach(item=>item.classList.remove('active'));
-      tab.classList.add('active');applyTableFilters();
-    }));
-  });
-  const bars=document.querySelectorAll('.bar');
-  const maxValue=Math.max(...Array.from(bars,bar=>Number(bar.dataset.value||0)),1);
-  bars.forEach((bar,index)=>{
-    const height=bar.dataset.value/maxValue*150;
-    bar.style.height=height+'px';
-  });
+  })();
 </script>
-</body>
-</html>
+{% endblock %}

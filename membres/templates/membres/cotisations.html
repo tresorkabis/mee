@@ -1,87 +1,313 @@
-<!DOCTYPE html>
-{% load static %}
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cotisations — Mutuelle ESFORCA</title>
-  <style>
-    :root{--navy:#17243a;--blue:#2563eb;--cyan:#38bdf8;--ink:#172033;--muted:#738097;--line:#e8edf5;--canvas:#f4f7fb}
-    *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--canvas);color:var(--ink)}
-    .topbar h1{font-size:20px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}.filters{display:flex;gap:8px}.filters input,.filters select,.field input,.field select{height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:#fff}.filters input{width:220px}
-    .message{margin-bottom:14px;padding:12px;border-radius:10px;background:#d1fae5;color:#047857}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#8a96a8;font-size:10px;text-transform:uppercase;padding:12px 16px;background:#fafbfc}td{padding:13px 16px;border-top:1px solid var(--line)}.badge{display:inline-block;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800}.paid{background:#d1fae5;color:#047857}.unpaid{background:#fef3c7;color:#a16207}.actions{display:flex;gap:6px}.btn,.button{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;color:var(--ink);text-decoration:none;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.primary{border-color:var(--blue);background:var(--blue);color:#fff}.danger{color:#b91c1c}.empty{text-align:center;color:var(--muted);padding:44px}
-    .form-panel{margin-bottom:16px;padding:16px}    .form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.form-grid.repartition{grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px}.field{display:grid;gap:6px}.field label{font-size:12px;font-weight:700}.field input,.field select{width:100%}.field.full{grid-column:span 2}.field-check{display:flex;align-items:center;gap:8px}.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-    .errorlist{color:#b91c1c;font-size:12px;margin:4px 0 0;padding:0;list-style:none}
-    @media(max-width:1100px){.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:700px){.topbar{height:64px}.toolbar{align-items:flex-start;flex-direction:column}.filters{width:100%;flex-wrap:wrap}.filters input{width:100%}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.table-wrap table{min-width:850px}}
-  </style>
-  <link rel="stylesheet" href="{% static 'membres/app-shell.css' %}?v=20270102-professional-v4">
-</head>
-<body>
-<div class="shell">
-  {% include "membres/sidebar.html" %}
-  <main class="main">
-    <header class="topbar"><h1>Cotisations</h1></header>
-    <div class="content">
-      {% if messages %}{% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}{% endif %}
-      <div class="toolbar">
-        <h2>{% if is_admin %}Gestion des cotisations{% else %}Mes cotisations{% endif %}</h2>
-        <form class="filters" method="get">
-          <input type="search" name="search" value="{{ search }}" placeholder="N° contrat">
-          <select name="status"><option value="all" {% if status == "all" %}selected{% endif %}>Tous les statuts</option><option value="paid" {% if status == "paid" %}selected{% endif %}>Payées</option><option value="unpaid" {% if status == "unpaid" %}selected{% endif %}>Impayées</option></select>
-          <select name="annee"><option value="">Toutes les années</option>{% for item in annees %}<option value="{{ item }}" {% if annee_selectionnee == item|stringformat:"s" %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
-          <button class="button" type="submit">Filtrer</button>
-        </form>
+{% extends "membres/base.html" %}
+
+{% block title %}Cotisations — Mutuelle ESFORCA{% endblock %}
+
+{% block breadcrumb %}
+<nav class="ui-breadcrumb" aria-label="Fil d'Ariane">
+  <a href="{% url 'dashboard' %}">Tableau de bord</a>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  <span aria-current="page">Cotisations</span>
+</nav>
+{% endblock %}
+
+{% block page_title %}Cotisations{% endblock %}
+
+{% block topbar_actions %}
+{% if is_admin and cotisation_a_modifier %}
+<a class="ui-btn ui-btn-secondary" href="{% url 'cotisations' %}">
+  <span>Retour au paiement</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if is_admin %}
+  {% if cotisation_a_modifier %}
+  <!-- Mode modification d'une cotisation -->
+  <section class="ui-card is-editing" id="formulaire-cotisation" aria-labelledby="cotis-edit-heading">
+    <div class="ui-card-header">
+      <div class="ui-card-heading">
+        <h2 class="ui-card-title" id="cotis-edit-heading">Modifier la cotisation {{ cotisation_a_modifier.mois|stringformat:"02d" }}/{{ cotisation_a_modifier.annee }}</h2>
+        <p class="ui-card-subtitle">Contrat {{ cotisation_a_modifier.contrat.numero_contrat }}</p>
       </div>
-      {% if is_admin %}
-      {% if cotisation_a_modifier %}
-      <form method="post" class="panel form-panel">
-        {% csrf_token %}
-        <input type="hidden" name="cotisation_id" value="{{ cotisation_a_modifier.pk }}">
-        <div class="form-grid repartition">
-          {% for field in form %}
-          <div class="field">
-            {% if field.name == "est_payee" %}<label class="field-check">{{ field }} {{ field.label }}</label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
-            {% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-          </div>
-          {% endfor %}
-        </div>
-        <div class="form-actions"><button class="button primary" type="submit">Modifier la cotisation</button></div>
-      </form>
-      {% else %}
-      <form method="post" class="panel form-panel">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="payer">
-        <h2 style="margin:0 0 14px;font-size:15px">Enregistrer un paiement reçu</h2>
-        <div class="form-grid">
-          {% for field in repartition_form %}
-          <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}</div>
-          {% endfor %}
-        </div>
-        <p style="margin:12px 0 0;color:var(--muted);font-size:12px">Le montant est réparti automatiquement sur les mois impayés, du plus ancien au plus récent, de janvier à novembre.</p>
-        <div class="form-actions"><button class="button primary" type="submit">Répartir le montant reçu</button></div>
-      </form>
-      {% endif %}
-      {% endif %}
-      <section class="panel">
-        {% if cotisations %}
-        <div class="table-wrap"><table><thead><tr><th>Contrat</th><th>Membre</th><th>Période</th><th>Montant</th><th>Montant payé</th><th>Échéance</th><th>Statut</th>{% if is_admin %}<th>Actions</th>{% endif %}</tr></thead><tbody>
-          {% for cotisation in cotisations %}
-          <tr>
-            <td><strong>{{ cotisation.contrat.numero_contrat }}</strong></td><td>{{ cotisation.contrat.utilisateur.nom_complet }}</td><td>{{ cotisation.mois }}/{{ cotisation.annee }}</td><td>{{ cotisation.montant }} USD</td><td>{{ cotisation.montant_paye }} USD</td><td>{{ cotisation.date_echeance|date:"d/m/Y" }}</td>
-            <td>{% if cotisation.est_payee %}<span class="badge paid">Payée</span>{% else %}<span class="badge unpaid">Impayée</span>{% endif %}</td>
-            {% if is_admin %}<td><div class="actions">
-              {% if not cotisation.est_payee %}<form method="post" action="{% url 'cotisation_payer' cotisation.pk %}">{% csrf_token %}<button class="btn primary" type="submit">Payer</button></form>{% endif %}
-              <a class="btn" href="{% url 'cotisations' %}?edit={{ cotisation.pk }}">Modifier</a>
-              <form method="post" action="{% url 'cotisation_supprimer' cotisation.pk %}" onsubmit="return confirm('Supprimer cette cotisation ?');">{% csrf_token %}<button class="btn danger" type="submit">Supprimer</button></form>
-            </div></td>{% endif %}
-          </tr>
-          {% endfor %}
-        </tbody></table></div>
-        {% else %}<p class="empty">Aucune cotisation trouvée.</p>{% endif %}
-      </section>
+      <span class="ui-mode-pill is-editing">
+        <span class="ui-mode-pill-dot" aria-hidden="true"></span>
+        Mode édition
+      </span>
     </div>
-  </main>
-</div>
-</body>
-</html>
+    <form method="post" action="{% url 'cotisations' %}" aria-labelledby="cotis-edit-heading">
+      {% csrf_token %}
+      <input type="hidden" name="cotisation_id" value="{{ cotisation_a_modifier.pk }}">
+      <div class="ui-form-body">
+        {% if form.non_field_errors %}
+        <div class="ui-error-summary" role="alert">
+          <strong>Veuillez corriger les erreurs suivantes :</strong>
+          <ul>{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        <div class="ui-form-grid is-4">
+          {% for field in form %}
+            {% if field.name == "est_payee" %}
+            <div class="ui-field is-full">
+              <label class="ui-switch-card" for="{{ field.id_for_label }}">
+                <span class="ui-switch-copy">
+                  <span class="ui-switch-title">{{ field.label }}</span>
+                  <span class="ui-switch-desc">Si activé, le montant payé est ajusté au montant dû et la date du jour est renseignée si vide.</span>
+                </span>
+                <span class="ui-switch">
+                  {{ field }}
+                  <span class="ui-switch-track" aria-hidden="true"></span>
+                </span>
+              </label>
+              {% if field.errors %}<ul class="ui-field-errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            {% else %}
+            <div class="ui-field">
+              <label class="ui-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<ul class="ui-field-errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      <div class="ui-form-footer">
+        <span class="ui-form-note">Vérifiez les montants avant d'enregistrer.</span>
+        <div class="ui-form-actions">
+          <a class="ui-btn ui-btn-secondary" href="{% url 'cotisations' %}">Annuler</a>
+          <button class="ui-btn ui-btn-primary" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+            <span>Enregistrer les modifications</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+  {% else %}
+  <!-- Formulaire de répartition automatique d'un paiement reçu -->
+  <section class="ui-card" aria-labelledby="repartition-heading">
+    <div class="ui-card-header">
+      <div class="ui-card-heading">
+        <h2 class="ui-card-title" id="repartition-heading">Enregistrer un paiement reçu</h2>
+        <p class="ui-card-subtitle">Le montant est réparti automatiquement sur les mois impayés, du plus ancien au plus récent (janvier à novembre).</p>
+      </div>
+      <span class="ui-mode-pill is-success">
+        <span class="ui-mode-pill-dot" aria-hidden="true"></span>
+        Répartition auto
+      </span>
+    </div>
+    <form method="post" action="{% url 'cotisations' %}" aria-labelledby="repartition-heading">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="payer">
+      <div class="ui-form-body">
+        {% if repartition_form.non_field_errors %}
+        <div class="ui-error-summary" role="alert">
+          <strong>Impossible d'enregistrer le paiement :</strong>
+          <ul>{% for error in repartition_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        <div class="ui-form-grid is-weighted">
+          <div class="ui-field">
+            <label class="ui-label" for="{{ repartition_form.contrat.id_for_label }}">
+              {{ repartition_form.contrat.label }}
+              <span class="ui-required" aria-hidden="true">*</span>
+            </label>
+            {{ repartition_form.contrat }}
+            {% if repartition_form.contrat.errors %}<ul class="ui-field-errors" role="alert">{% for error in repartition_form.contrat.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="{{ repartition_form.montant_recu.id_for_label }}">
+              {{ repartition_form.montant_recu.label }}
+              <span class="ui-required" aria-hidden="true">*</span>
+            </label>
+            <div class="ui-input-group is-short-suffix">
+              {{ repartition_form.montant_recu }}
+              <span class="ui-input-suffix" aria-hidden="true">USD</span>
+            </div>
+            {% if repartition_form.montant_recu.errors %}<ul class="ui-field-errors" role="alert">{% for error in repartition_form.montant_recu.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="ui-form-footer">
+        <span class="ui-form-note">Une référence unique de paiement est générée automatiquement.</span>
+        <div class="ui-form-actions">
+          <button class="ui-btn ui-btn-primary" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="m12 15 2 2 4-4"/></svg>
+            <span>Répartir le montant reçu</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+{% endif %}
+
+<!-- Tableau des cotisations -->
+<section class="ui-card" aria-labelledby="cotisations-list-heading">
+  <div class="ui-card-header">
+    <div class="ui-card-heading">
+      <h2 class="ui-card-title" id="cotisations-list-heading">{% if is_admin %}Gestion des cotisations{% else %}Mes cotisations{% endif %}</h2>
+      <p class="ui-card-subtitle">{{ cotisations|length }} ligne{{ cotisations|length|pluralize }} affichée{{ cotisations|length|pluralize }}.</p>
+    </div>
+  </div>
+
+  <search aria-label="Filtrer les cotisations">
+    <form class="ui-filter-bar" method="get" action="{% url 'cotisations' %}">
+      <label class="ui-search">
+        <span class="ui-sr-only">Rechercher par numéro de contrat</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" name="search" value="{{ search }}" placeholder="N° de contrat...">
+      </label>
+      <label class="ui-sr-only" for="filter-status">Statut</label>
+      <select id="filter-status" name="status">
+        <option value="paid" {% if status == "paid" %}selected{% endif %}>Payées (et partielles)</option>
+        <option value="unpaid" {% if status == "unpaid" %}selected{% endif %}>Impayées</option>
+        <option value="all" {% if status == "all" %}selected{% endif %}>Tous les statuts</option>
+      </select>
+      <label class="ui-sr-only" for="filter-annee">Année</label>
+      <select id="filter-annee" name="annee">
+        <option value="">Toutes les années</option>
+        {% for item in annees %}
+        <option value="{{ item }}" {% if annee_selectionnee == item|stringformat:"s" %}selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+      </select>
+      <button class="ui-btn ui-btn-primary ui-btn-sm" type="submit">Filtrer</button>
+      {% if search or status != "paid" or annee_selectionnee %}
+      <a class="ui-btn ui-btn-secondary ui-btn-sm" href="{% url 'cotisations' %}">Réinitialiser</a>
+      {% endif %}
+    </form>
+  </search>
+
+  {% if cotisations %}
+  <div class="ui-table-wrapper" tabindex="0" role="region" aria-labelledby="cotisations-list-heading">
+    <table class="ui-table">
+      <caption class="ui-sr-only">Liste des cotisations</caption>
+      <thead>
+        <tr>
+          <th scope="col">Contrat</th>
+          <th scope="col">Membre</th>
+          <th scope="col">Période</th>
+          <th scope="col" class="is-num">Montant</th>
+          <th scope="col" class="is-num">Montant payé</th>
+          <th scope="col">Échéance</th>
+          <th scope="col">Statut</th>
+          {% if is_admin %}<th scope="col" class="is-actions">Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for cotisation in cotisations %}
+        <tr class="{% if cotisation_a_modifier and cotisation_a_modifier.pk == cotisation.pk %}is-current-edit{% endif %}">
+          <th scope="row">
+            <span class="ui-cell-primary is-mono">{{ cotisation.contrat.numero_contrat }}</span>
+          </th>
+          <td data-label="Membre">{{ cotisation.contrat.utilisateur.nom_complet }}</td>
+          <td data-label="Période">{{ cotisation.mois|stringformat:"02d" }}/{{ cotisation.annee }}</td>
+          <td class="is-num" data-label="Montant">
+            <span class="ui-price"><strong>{{ cotisation.montant|floatformat:2 }}</strong><span>USD</span></span>
+          </td>
+          <td class="is-num" data-label="Payé">
+            <span class="ui-price"><strong>{{ cotisation.montant_paye|floatformat:2 }}</strong><span>USD</span></span>
+          </td>
+          <td data-label="Échéance">{{ cotisation.date_echeance|date:"d/m/Y" }}</td>
+          <td data-label="Statut">
+            {% if cotisation.est_payee %}
+            <span class="ui-status-badge is-success">Payée</span>
+            {% elif cotisation.montant_paye > 0 %}
+            <span class="ui-status-badge is-info">Partielle</span>
+            {% else %}
+            <span class="ui-status-badge is-warning">Impayée</span>
+            {% endif %}
+          </td>
+          {% if is_admin %}
+          <td class="is-actions">
+            <div class="ui-row-actions">
+              {% if not cotisation.est_payee %}
+              <form method="post" action="{% url 'cotisation_payer' cotisation.pk %}">
+                {% csrf_token %}
+                <button class="ui-btn ui-btn-success ui-btn-sm" type="submit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+                  <span>Payer</span>
+                </button>
+              </form>
+              {% endif %}
+              <a class="ui-btn ui-btn-secondary ui-btn-sm" href="{% url 'cotisations' %}?edit={{ cotisation.pk }}#formulaire-cotisation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                <span>Modifier</span>
+              </a>
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost-danger ui-btn-sm js-delete-cotisation"
+                data-url="{% url 'cotisation_supprimer' cotisation.pk %}"
+                data-label="{{ cotisation.mois|stringformat:'02d' }}/{{ cotisation.annee }} — {{ cotisation.contrat.numero_contrat }}"
+                aria-label="Supprimer la cotisation {{ cotisation.mois|stringformat:'02d' }}/{{ cotisation.annee }}"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                <span>Supprimer</span>
+              </button>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="ui-empty">
+    <div class="ui-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    </div>
+    <h3>{% if status == "paid" %}Aucune cotisation payée{% else %}Aucune cotisation trouvée{% endif %}</h3>
+    <p>{% if status == "paid" %}Les cotisations apparaîtront ici dès qu'un paiement sera enregistré.{% else %}Aucune cotisation ne correspond aux critères sélectionnés.{% endif %}</p>
+    {% if search or status != "paid" or annee_selectionnee %}
+    <a class="ui-btn ui-btn-secondary ui-btn-sm" href="{% url 'cotisations' %}">Réinitialiser les filtres</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block dialogs %}
+{% if is_admin %}
+<dialog class="ui-dialog" id="deleteCotisationDialog" aria-labelledby="deleteCotisTitle" closedby="any">
+  <form method="post" action="" id="deleteCotisationForm">
+    {% csrf_token %}
+    <div class="ui-dialog-body">
+      <div class="ui-dialog-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </div>
+      <h1 class="ui-dialog-title" id="deleteCotisTitle">Supprimer cette cotisation ?</h1>
+      <p class="ui-dialog-text">
+        Vous êtes sur le point de supprimer la cotisation <strong id="deleteCotisationLabel"></strong>.
+        Cette action est irréversible.
+      </p>
+    </div>
+    <div class="ui-dialog-footer">
+      <button type="button" class="ui-btn ui-btn-secondary" id="cancelCotisDelete" autofocus>Annuler</button>
+      <button type="submit" class="ui-btn ui-btn-danger">Supprimer définitivement</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (() => {
+    const dialog = document.getElementById('deleteCotisationDialog');
+    const form = document.getElementById('deleteCotisationForm');
+    const labelEl = document.getElementById('deleteCotisationLabel');
+
+    document.querySelectorAll('.js-delete-cotisation').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!dialog || !form || !labelEl) return;
+        form.action = btn.dataset.url || '';
+        labelEl.textContent = btn.dataset.label || '';
+        dialog.showModal();
+      });
+    });
+
+    document.getElementById('cancelCotisDelete')?.addEventListener('click', () => dialog?.close());
+  })();
+</script>
+{% endblock %}

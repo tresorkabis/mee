@@ -1,69 +1,150 @@
-<!DOCTYPE html>
-{% load static %}
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Demandes d'inscription — Mutuelle ESFORCA</title>
-  <style>
-    :root{--navy:#17243a;--blue:#2563eb;--cyan:#38bdf8;--green:#10b981;--red:#ef4444;--ink:#172033;--muted:#738097;--line:#e8edf5;--canvas:#f4f7fb}
-    *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--canvas);color:var(--ink)}
-    .topbar h1{font-size:20px}.topbar a{color:var(--blue);text-decoration:none;font-size:13px;font-weight:700}
-    .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.toolbar h2{margin:0;font-size:18px}.count{padding:7px 10px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:800}
-    .messages{display:grid;gap:8px;margin-bottom:14px}.message{padding:12px 14px;border-radius:10px;background:#d1fae5;color:#047857;font-size:13px}.message.warning{background:#fef3c7;color:#a16207}
-    .panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#8a96a8;font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:13px 16px;background:#fafbfc}td{padding:14px 16px;border-top:1px solid var(--line)}
-    .check{width:18px;height:18px}.empty{text-align:center;color:var(--muted);padding:48px 20px}.actions{padding:14px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
-    button{height:42px;border:0;border-radius:10px;padding:0 16px;background:var(--blue);color:#fff;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
-    .date{color:var(--muted);font-size:12px}
-    @media(max-width:700px){.topbar h1{font-size:17px}.toolbar{align-items:flex-start}.table-wrap table{min-width:680px}}
-  </style>
-  <link rel="stylesheet" href="{% static 'membres/app-shell.css' %}?v=20270102-professional-v4">
-</head>
-<body>
-  <div class="shell">
-  {% include "membres/sidebar.html" %}
-  <main class="main">
-  <header class="topbar"><h1>Gestion des inscriptions</h1><a href="{% url 'dashboard' %}">← Retour au tableau de bord</a></header>
-  <main class="content">
-    {% if messages %}<div class="messages">{% for message in messages %}<div class="message {% if message.tags == 'warning' %}warning{% endif %}">{{ message }}</div>{% endfor %}</div>{% endif %}
-    <div class="toolbar"><h2>Demandes en attente d'approbation</h2><span class="count">{{ demandes|length }} demande{{ demandes|length|pluralize }}</span></div>
-    <form method="post" class="panel">
-      {% csrf_token %}
-      {% if demandes %}
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th><input class="check" id="selectAll" type="checkbox"></th><th>Enseignant</th><th>Postnom</th><th>Email</th><th>Téléphone</th><th>Date</th></tr></thead>
-          <tbody>
-            {% for demande in demandes %}
-            <tr>
-              <td><input class="check selection" type="checkbox" name="utilisateur_ids" value="{{ demande.pk }}"></td>
-              <td><strong>{{ demande.first_name }} {{ demande.last_name }}</strong></td>
-              <td>{{ demande.postnom|default:"-" }}</td>
-              <td>{{ demande.email }}</td>
-              <td>{{ demande.telephone|default:"-" }}</td>
-              <td><span class="date">{{ demande.date_joined|date:"d/m/Y H:i" }}</span></td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <div class="actions"><button id="approveButton" type="submit" disabled>Approuver la sélection</button></div>
-      {% else %}
-      <p class="empty">Toutes les demandes ont été traitées.</p>
-      {% endif %}
-    </form>
-  </main>
+{% extends "membres/base.html" %}
+
+{% block title %}Demandes d'inscription — Mutuelle ESFORCA{% endblock %}
+
+{% block breadcrumb %}
+<nav class="ui-breadcrumb" aria-label="Fil d'Ariane">
+  <a href="{% url 'dashboard' %}">Tableau de bord</a>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  <span>Administration</span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  <span aria-current="page">Demandes</span>
+</nav>
+{% endblock %}
+
+{% block page_title %}Demandes d'inscription{% endblock %}
+
+{% block topbar_actions %}
+<a class="ui-btn ui-btn-secondary" href="{% url 'dashboard' %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+  <span>Tableau de bord</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<section class="ui-stats is-2" aria-label="Résumé des demandes">
+  <article class="ui-stat">
+    <div class="ui-stat-icon {% if demandes %}is-red{% else %}is-green{% endif %}" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">Demandes en attente</span>
+      <strong class="ui-stat-value">{{ demandes|length }}</strong>
+      <span class="ui-stat-meta">{% if demandes %}En attente d'approbation administrateur{% else %}Aucune action requise{% endif %}</span>
+    </div>
+  </article>
+
+  <article class="ui-stat">
+    <div class="ui-stat-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+    </div>
+    <div class="ui-stat-body">
+      <span class="ui-stat-label">Notification automatique</span>
+      <strong class="ui-stat-value" style="font-size:17px;padding-top:4px">E-mail d'activation</strong>
+      <span class="ui-stat-meta">Envoyé dès l'approbation d'un compte</span>
+    </div>
+  </article>
+</section>
+
+<section class="ui-card" aria-labelledby="demandes-heading">
+  <div class="ui-card-header">
+    <div class="ui-card-heading">
+      <h2 class="ui-card-title" id="demandes-heading">Inscriptions à valider</h2>
+      <p class="ui-card-subtitle">Sélectionnez un ou plusieurs enseignants pour activer leur compte.</p>
+    </div>
+    <span class="ui-mode-pill {% if demandes %}is-danger{% else %}is-success{% endif %}">
+      <span class="ui-mode-pill-dot" aria-hidden="true"></span>
+      {{ demandes|length }} demande{{ demandes|length|pluralize }}
+    </span>
   </div>
-  <script>
-    const selectAll=document.getElementById('selectAll');
-    const selections=[...document.querySelectorAll('.selection')];
-    const approveButton=document.getElementById('approveButton');
-    function updateSelection(){
-      approveButton.disabled=!selections.some(item=>item.checked);
-      if(selectAll) selectAll.checked=selections.length>0&&selections.every(item=>item.checked);
+
+  <form method="post" action="{% url 'pending_registrations' %}">
+    {% csrf_token %}
+    {% if demandes %}
+    <div class="ui-table-wrapper" tabindex="0" role="region" aria-labelledby="demandes-heading">
+      <table class="ui-table">
+        <caption class="ui-sr-only">Demandes d'inscription enseignant en attente</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="is-check">
+              <label class="ui-sr-only" for="selectAll">Tout sélectionner</label>
+              <input class="ui-checkbox" id="selectAll" type="checkbox">
+            </th>
+            <th scope="col">Enseignant</th>
+            <th scope="col">Postnom</th>
+            <th scope="col">Adresse e-mail</th>
+            <th scope="col">Téléphone</th>
+            <th scope="col">Date de demande</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for demande in demandes %}
+          <tr>
+            <td class="is-check">
+              <label class="ui-sr-only" for="demande-{{ demande.pk }}">Sélectionner {{ demande.first_name }} {{ demande.last_name }}</label>
+              <input class="ui-checkbox selection" id="demande-{{ demande.pk }}" type="checkbox" name="utilisateur_ids" value="{{ demande.pk }}">
+            </td>
+            <th scope="row">
+              <div class="ui-user-chip">
+                <span class="ui-user-avatar" aria-hidden="true">{{ demande.first_name|first|default:demande.email|first|upper }}</span>
+                <span class="ui-cell-primary">{{ demande.first_name }} {{ demande.last_name }}</span>
+              </div>
+            </th>
+            <td data-label="Postnom">{{ demande.postnom|default:"—" }}</td>
+            <td data-label="E-mail">{{ demande.email }}</td>
+            <td data-label="Téléphone">{{ demande.telephone|default:"—" }}</td>
+            <td data-label="Date">{{ demande.date_joined|date:"d/m/Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="ui-bulk-footer">
+      <span class="ui-bulk-count"><strong id="selectedCount">0</strong> demande(s) sélectionnée(s)</span>
+      <button class="ui-btn ui-btn-primary" id="approveButton" type="submit" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+        <span>Approuver la sélection</span>
+      </button>
+    </div>
+    {% else %}
+    <div class="ui-empty">
+      <div class="ui-empty-icon is-green" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <h3>Toutes les demandes ont été traitées</h3>
+      <p>Les nouvelles inscriptions d'enseignants apparaîtront ici en attente de votre validation.</p>
+    </div>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (() => {
+    const selectAll = document.getElementById('selectAll');
+    const selections = Array.from(document.querySelectorAll('.selection'));
+    const approveButton = document.getElementById('approveButton');
+    const selectedCount = document.getElementById('selectedCount');
+
+    function updateSelection() {
+      const checked = selections.filter((item) => item.checked).length;
+      if (approveButton) approveButton.disabled = checked === 0;
+      if (selectedCount) selectedCount.textContent = String(checked);
+      if (selectAll) {
+        selectAll.checked = selections.length > 0 && checked === selections.length;
+        selectAll.indeterminate = checked > 0 && checked < selections.length;
+      }
+      selections.forEach((item) => {
+        item.closest('tr')?.classList.toggle('is-selected', item.checked);
+      });
     }
-    selectAll?.addEventListener('change',()=>{selections.forEach(item=>item.checked=selectAll.checked);updateSelection();});
-    selections.forEach(item=>item.addEventListener('change',updateSelection));
-  </script>
-</body>
-</html>
+
+    selectAll?.addEventListener('change', () => {
+      selections.forEach((item) => { item.checked = selectAll.checked; });
+      updateSelection();
+    });
+    selections.forEach((item) => item.addEventListener('change', updateSelection));
+  })();
+</script>
+{% endblock %}

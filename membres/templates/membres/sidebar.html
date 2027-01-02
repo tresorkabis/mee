@@ -1,35 +1,53 @@
 <aside class="sidebar">
   <div class="brand">
-    <div class="brand-mark">MEE</div>
+    <div class="brand-mark" aria-hidden="true">MEE</div>
     <span>ESFORCA</span>
   </div>
   <nav class="nav" aria-label="Navigation principale">
-    <a href="{% url 'dashboard' %}" class="{% if active_page == 'dashboard' %}active{% endif %}">
-      <span class="icon">⌂</span><span>Vue générale</span>
+    <a href="{% url 'dashboard' %}" class="{% if active_page == 'dashboard' %}active{% endif %}"{% if active_page == 'dashboard' %} aria-current="page"{% endif %}>
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </span>
+      <span>Vue générale</span>
     </a>
-    <a href="{% url 'contrats' %}" class="{% if active_page == 'contrats' %}active{% endif %}">
-      <span class="icon">§</span><span>Contrats</span>
+    <a href="{% url 'contrats' %}" class="{% if active_page == 'contrats' %}active{% endif %}"{% if active_page == 'contrats' %} aria-current="page"{% endif %}>
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+      </span>
+      <span>Contrats</span>
     </a>
     {% if request.user.est_administrateur %}
-    <a href="{% url 'types_contrats' %}" class="{% if active_page == 'types' %}active{% endif %}">
-      <span class="icon">≡</span><span>Types</span>
+    <a href="{% url 'types_contrats' %}" class="{% if active_page == 'types' %}active{% endif %}"{% if active_page == 'types' %} aria-current="page"{% endif %}>
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+      </span>
+      <span>Types</span>
     </a>
     {% endif %}
-    <a href="{% url 'cotisations' %}" class="{% if active_page == 'cotisations' %}active{% endif %}">
-      <span class="icon">◫</span><span>Cotisations</span>
+    <a href="{% url 'cotisations' %}" class="{% if active_page == 'cotisations' %}active{% endif %}"{% if active_page == 'cotisations' %} aria-current="page"{% endif %}>
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+      </span>
+      <span>Cotisations</span>
     </a>
     {% if request.user.est_administrateur %}
-    <a href="{% url 'pending_registrations' %}" class="{% if active_page == 'demandes' %}active{% endif %}">
-      <span class="icon">✓</span><span>Demandes</span>
+    <a href="{% url 'pending_registrations' %}" class="{% if active_page == 'demandes' %}active{% endif %}"{% if active_page == 'demandes' %} aria-current="page"{% endif %}>
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
+      </span>
+      <span>Demandes</span>
     </a>
     <a href="/admin/" class="{% if active_page == 'administration' %}active{% endif %}">
-      <span class="icon">⚙</span><span>Administration</span>
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </span>
+      <span>Administration</span>
     </a>
     {% endif %}
   </nav>
   <div class="sidebar-footer">
     <div class="profile">
-      <div class="avatar">
+      <div class="avatar" aria-hidden="true">
         {{ request.user.first_name|first|default:request.user.email|first|upper }}
       </div>
       <div>

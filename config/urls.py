@@ -54,6 +54,7 @@ urlpatterns = [
     ),
     path('cotisations/', views.cotisations, name='cotisations'),
     path('contrats/', views.contrats, name='contrats'),
+    path('contrats/<int:pk>/', views.contrat_detail, name='contrat_detail'),
     path(
         'administration/types-contrats/',
         views.types_contrats,

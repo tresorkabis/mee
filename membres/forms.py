@@ -95,9 +95,12 @@ class RepartitionCotisationsForm(forms.Form):
             "type_contrat",
         ).order_by("-annee")
         self.fields["contrat"].queryset = queryset
+        self.fields["contrat"].empty_label = "Sélectionner un contrat"
+        self.fields["contrat"].initial = None
         choix = list(queryset.values_list("pk", "numero_contrat"))
         self.fields["contrat"].choices = [
-            (pk, numero) for pk, numero in choix
+            ("", "Sélectionner un contrat"),
+            *[(pk, numero) for pk, numero in choix],
         ]
         self.fields["montant_recu"].widget.attrs.update({
             "min": "0",
@@ -156,15 +159,20 @@ class ContratAnneeForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         annee_actuelle = timezone.now().year
-        annees = [(annee_actuelle, str(annee_actuelle)), (annee_actuelle + 1, str(annee_actuelle + 1))]
+        annees = [
+            ("", "Sélectionner une année"),
+            (annee_actuelle, str(annee_actuelle)),
+            (annee_actuelle + 1, str(annee_actuelle + 1)),
+        ]
         self.fields["annee"].widget = forms.Select(choices=annees)
         self.fields["annee"].widget.choices = annees
+        self.fields["annee"].required = True
         types = list(
             TypeContrat.objects.filter(est_actif=True).values_list("pk", "nom", "montant_mensuel")
         )
         self.fields["type_contrat"].choices = [
-            (pk, f"{nom} - {montant} USD/mois")
-            for pk, nom, montant in types
+            ("", "Sélectionner un type de contrat"),
+            *[(pk, f"{nom} - {montant} USD/mois") for pk, nom, montant in types],
         ]
 
     def clean_annee(self):
@@ -185,16 +193,32 @@ class TypeContratForm(forms.ModelForm):
         model = TypeContrat
         fields = ["nom", "montant_mensuel", "description", "est_actif"]
         labels = {
-            "nom": "Nom du type",
-            "montant_mensuel": "Montant mensuel",
+            "nom": "Nom de la formule",
+            "montant_mensuel": "Montant mensuel (USD)",
             "description": "Description",
-            "est_actif": "Type actif",
+            "est_actif": "Formule active",
         }
         widgets = {
-            "montant_mensuel": forms.NumberInput(
-                attrs={"min": "0", "step": "0.01"}
+            "nom": forms.TextInput(
+                attrs={
+                    "placeholder": "Ex. Standard, Famille, Premium",
+                    "autocomplete": "off",
+                }
             ),
-            "description": forms.Textarea(attrs={"rows": 3}),
+            "montant_mensuel": forms.NumberInput(
+                attrs={
+                    "min": "0",
+                    "step": "0.01",
+                    "inputmode": "decimal",
+                    "placeholder": "0.00",
+                }
+            ),
+            "description": forms.Textarea(
+                attrs={
+                    "rows": 3,
+                    "placeholder": "Précisez la couverture, les conditions ou le public concerné...",
+                }
+            ),
         }
 
 
@@ -217,7 +241,7 @@ class AdministrateurContratForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         annee_actuelle = timezone.now().year
-        annees = [(annee_actuelle, str(annee_actuelle)), (annee_actuelle + 1, str(annee_actuelle + 1))]
+        annees = [("", "Sélectionner une année"), (annee_actuelle, str(annee_actuelle)), (annee_actuelle + 1, str(annee_actuelle + 1))]
         self.fields["annee"].widget = forms.Select(choices=annees)
         self.fields["annee"].widget.choices = annees
         enseignants = list(
@@ -227,12 +251,18 @@ class AdministrateurContratForm(forms.ModelForm):
             ).values_list("pk", "email")
         )
         self.fields["utilisateur"].choices = [
-            (pk, email) for pk, email in enseignants
+            ("", "Sélectionner un enseignant"),
+            *[(pk, email) for pk, email in enseignants],
         ]
         types = list(
             TypeContrat.objects.filter(est_actif=True).values_list("pk", "nom", "montant_mensuel")
         )
         self.fields["type_contrat"].choices = [
-            (pk, f"{nom} - {montant} USD/mois")
-            for pk, nom, montant in types
+            ("", "Sélectionner un type de contrat"),
+            *[(pk, f"{nom} - {montant} USD/mois") for pk, nom, montant in types],
+        ]
+        self.fields["statut"].initial = None
+        self.fields["statut"].choices = [
+            ("", "Sélectionner un statut"),
+            *list(self.fields["statut"].choices),
         ]

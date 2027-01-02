@@ -1,108 +1,357 @@
-<!DOCTYPE html>
-{% load static %}
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Contrats — Mutuelle ESFORCA</title>
-  <style>
-    :root{--navy:#17243a;--blue:#2563eb;--cyan:#38bdf8;--ink:#172033;--muted:#738097;--line:#e8edf5;--canvas:#f4f7fb}
-    *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--canvas);color:var(--ink)}
-    .topbar h1{font-size:20px}.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.toolbar h2{margin:0}.message{margin-bottom:14px;padding:12px;border-radius:10px;background:#d1fae5;color:#047857}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.form-panel{padding:16px;margin-bottom:16px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px}.field label{font-size:12px;font-weight:700}.field input{height:42px;border:1px solid var(--line);border-radius:9px;padding:0 10px}.errorlist{margin:4px 0 0;padding:0;list-style:none;color:#b91c1c;font-size:12px}.form-actions{display:flex;justify-content:flex-end;margin-top:12px}.button{height:42px;border:0;border-radius:9px;padding:0 16px;background:var(--blue);color:#fff;font:inherit;font-weight:800;cursor:pointer}
-    table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:13px 16px;background:#eef3f8}td{padding:14px 16px;border-top:1px solid var(--line)}tbody tr:nth-child(even){background:#f8fafc}tbody tr:nth-child(odd){background:#fff}tbody tr{transition:.15s}tbody tr:hover{background:#edf4ff}.badge{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800;background:#d1fae5;color:#047857}.badge.pending{background:#fef3c7;color:#a16207}.badge.resilie{background:#fee2e2;color:#b91c1c}.contract-number{color:#1d4ed8;font-size:12px}.amount{font-weight:800}.actions-cell{width:1%;white-space:nowrap}.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px}.status-select{height:38px;min-width:110px;border:1px solid var(--line);border-radius:9px;padding:0 9px;background:#fff;color:var(--ink);font:inherit;font-size:12px}.action-btn{height:38px;border:1px solid var(--line);border-radius:9px;padding:0 11px;background:#fff;color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.action-btn.primary{border-color:var(--blue);background:var(--blue);color:#fff}.action-btn.danger{border-color:#fecaca;background:#fff;color:#b91c1c}.action-btn.danger:hover{background:#fef2f2}.empty{text-align:center;color:var(--muted);padding:44px}
-    @media(max-width:700px){.form-grid{grid-template-columns:1fr}.panel{overflow-x:auto}.panel table{min-width:620px}}
-  </style>
-  <link rel="stylesheet" href="{% static 'membres/app-shell.css' %}?v=20270102-professional-v4">
-</head>
-<body>
-<div class="shell">
-  {% include "membres/sidebar.html" %}
-  <main class="main">
-    <header class="topbar"><h1>Contrats annuels</h1></header>
-    <div class="content">
-      {% if messages %}{% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}{% endif %}
-      {% if not is_admin %}
-      <form id="contratEnseignantForm" method="post" class="panel form-panel" autocomplete="off">
-        {% csrf_token %}
-        <div class="toolbar"><h2>Ajouter un contrat pour une nouvelle année</h2></div>
-        <div class="form-grid">
-          {% for field in form %}
-          <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}</div>
-          {% endfor %}
+{% extends "membres/base.html" %}
+
+{% block title %}Contrats annuels — Mutuelle ESFORCA{% endblock %}
+
+{% block breadcrumb %}
+<nav class="ui-breadcrumb" aria-label="Fil d'Ariane">
+  <a href="{% url 'dashboard' %}">Tableau de bord</a>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  <span aria-current="page">Contrats</span>
+</nav>
+{% endblock %}
+
+{% block page_title %}Contrats annuels{% endblock %}
+
+{% block topbar_actions %}
+<a class="ui-btn ui-btn-primary" href="#formulaire-contrat" id="focusContratBtn">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+  <span>Nouveau contrat</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Formulaire de création -->
+<section class="ui-card" id="formulaire-contrat" aria-labelledby="contrat-form-heading">
+  <div class="ui-card-header">
+    <div class="ui-card-heading">
+      <h2 class="ui-card-title" id="contrat-form-heading">Nouveau contrat annuel</h2>
+      <p class="ui-card-subtitle">
+        {% if is_admin %}
+        Associez un enseignant à une année et à une formule de couverture.
+        {% else %}
+        Associez votre adhésion à une nouvelle année de couverture.
+        {% endif %}
+      </p>
+    </div>
+    <span class="ui-mode-pill">
+      <span class="ui-mode-pill-dot" aria-hidden="true"></span>
+      Création
+    </span>
+  </div>
+
+  {% if is_admin %}
+  <form id="contratAdminForm" method="post" action="{% url 'contrats' %}" autocomplete="off" aria-labelledby="contrat-form-heading">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="contrat">
+    <div class="ui-form-body">
+      {% if contrat_admin_form.non_field_errors %}
+      <div class="ui-error-summary" role="alert">
+        <strong>Veuillez corriger les erreurs suivantes :</strong>
+        <ul>{% for error in contrat_admin_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      <div class="ui-form-grid is-4">
+        {% for field in contrat_admin_form %}
+        <div class="ui-field">
+          <label class="ui-label" for="{{ field.id_for_label }}">
+            {{ field.label }}
+            {% if field.field.required %}<span class="ui-required" aria-hidden="true">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% if field.errors %}
+          <ul class="ui-field-errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+          {% endif %}
         </div>
-        <div class="form-actions"><button class="button" type="submit">Ajouter le contrat</button></div>
-      </form>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="ui-form-footer">
+      <span class="ui-form-note">Le numéro de contrat est généré automatiquement à l'enregistrement.</span>
+      <div class="ui-form-actions">
+        <button class="ui-btn ui-btn-primary" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+          <span>Enregistrer le contrat</span>
+        </button>
+      </div>
+    </div>
+  </form>
+  {% else %}
+  <form id="contratEnseignantForm" method="post" action="{% url 'contrats' %}" autocomplete="off" aria-labelledby="contrat-form-heading">
+    {% csrf_token %}
+    <div class="ui-form-body">
+      {% if form.non_field_errors %}
+      <div class="ui-error-summary" role="alert">
+        <strong>Veuillez corriger les erreurs suivantes :</strong>
+        <ul>{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
       {% endif %}
-      {% if is_admin %}
-      <form id="contratAdminForm" method="post" class="panel form-panel" autocomplete="off">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="contrat">
-          <h2 style="margin:0 0 12px">Ajouter un contrat</h2>
-          <div class="form-grid">
-          {% for field in contrat_admin_form %}
-          <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}</div>
-          {% endfor %}
-          </div>
-          <div class="form-actions"><button class="button" type="submit">Enregistrer le contrat</button></div>
-      </form>
-      {% endif %}
-      <section class="panel">
-        {% if contrats %}
-        <table><thead><tr>{% if is_admin %}<th>Enseignant</th>{% endif %}<th>N° contrat</th><th>Année</th><th>Type</th><th>Cotisation mensuelle</th><th>Statut</th>{% if is_admin %}<th>Action</th>{% endif %}</tr></thead><tbody>
-          {% for contrat in contrats %}
-          <tr>
-            {% if is_admin %}<td>{{ contrat.utilisateur.nom_complet }}</td>{% endif %}
-            <td><strong class="contract-number">{{ contrat.numero_contrat }}</strong></td>
-            <td>{{ contrat.annee }}</td>
-            <td>{{ contrat.type_contrat.nom|default:"-" }}</td>
-            <td><span class="amount">{{ contrat.type_contrat.montant_mensuel|default:"-" }}{% if contrat.type_contrat %} USD{% endif %}</span></td>
-            <td>{% if contrat.statut == "EN_COURS" %}<span class="badge">En cours</span>{% elif contrat.statut == "EN_ATTENTE" %}<span class="badge pending">En attente</span>{% else %}<span class="badge resilie">Résilié</span>{% endif %}</td>
-            <td class="actions-cell">
+      <div class="ui-form-grid">
+        {% for field in form %}
+        <div class="ui-field">
+          <label class="ui-label" for="{{ field.id_for_label }}">
+            {{ field.label }}
+            {% if field.field.required %}<span class="ui-required" aria-hidden="true">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% if field.errors %}
+          <ul class="ui-field-errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="ui-form-footer">
+      <span class="ui-form-note">Un seul contrat peut être créé par année civile.</span>
+      <div class="ui-form-actions">
+        <button class="ui-btn ui-btn-primary" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>Ajouter le contrat</span>
+        </button>
+      </div>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<!-- Liste des contrats -->
+<section class="ui-card" aria-labelledby="contrats-list-heading">
+  <div class="ui-card-header">
+    <div class="ui-card-heading">
+      <h2 class="ui-card-title" id="contrats-list-heading">Contrats existants</h2>
+      <p class="ui-card-subtitle">{{ contrats|length }} contrat{{ contrats|length|pluralize }} enregistré{{ contrats|length|pluralize }}.</p>
+    </div>
+
+    {% if contrats %}
+    <search class="ui-table-tools" aria-label="Filtrer les contrats">
+      <label class="ui-search">
+        <span class="ui-sr-only">Rechercher un contrat</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="contratSearch" placeholder="Rechercher..." autocomplete="off">
+      </label>
+      <div class="ui-segmented" role="group" aria-label="Filtrer par statut">
+        <button type="button" class="ui-seg-btn" data-filter="all" aria-pressed="true">Tous</button>
+        <button type="button" class="ui-seg-btn" data-filter="EN_COURS" aria-pressed="false">En cours</button>
+        <button type="button" class="ui-seg-btn" data-filter="EN_ATTENTE" aria-pressed="false">En attente</button>
+        <button type="button" class="ui-seg-btn" data-filter="RESILIE" aria-pressed="false">Résiliés</button>
+      </div>
+    </search>
+    {% endif %}
+  </div>
+
+  {% if contrats %}
+  <div class="ui-table-wrapper" tabindex="0" role="region" aria-labelledby="contrats-list-heading">
+    <table class="ui-table" id="contratsTable">
+      <caption class="ui-sr-only">Liste des contrats annuels</caption>
+      <thead>
+        <tr>
+          <th scope="col">N° contrat</th>
+          {% if is_admin %}<th scope="col">Enseignant</th>{% endif %}
+          <th scope="col">Année</th>
+          <th scope="col">Formule</th>
+          <th scope="col" class="is-num">Mensualité</th>
+          <th scope="col">Statut</th>
+          <th scope="col" class="is-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for contrat in contrats %}
+        <tr
+          data-status="{{ contrat.statut }}"
+          data-search="{{ contrat.numero_contrat|lower }} {{ contrat.utilisateur.nom_complet|lower }} {{ contrat.type_contrat.nom|default:''|lower }} {{ contrat.annee }}"
+        >
+          <th scope="row">
+            <a class="ui-link-mono" href="{% url 'contrat_detail' contrat.pk %}">{{ contrat.numero_contrat }}</a>
+          </th>
+          {% if is_admin %}
+          <td data-label="Enseignant">
+            <div class="ui-user-chip">
+              <span class="ui-user-avatar" aria-hidden="true">{{ contrat.utilisateur.first_name|first|default:contrat.utilisateur.email|first|upper }}</span>
+              <span class="ui-cell-primary" style="font-weight:600">{{ contrat.utilisateur.nom_complet }}</span>
+            </div>
+          </td>
+          {% endif %}
+          <td data-label="Année">{{ contrat.annee }}</td>
+          <td data-label="Formule">{{ contrat.type_contrat.nom|default:"—" }}</td>
+          <td class="is-num" data-label="Mensualité">
+            {% if contrat.type_contrat %}
+            <span class="ui-price"><strong>{{ contrat.type_contrat.montant_mensuel|floatformat:2 }}</strong><span>USD</span></span>
+            {% else %}
+            —
+            {% endif %}
+          </td>
+          <td data-label="Statut">
+            {% if contrat.statut == "EN_COURS" %}
+            <span class="ui-status-badge is-success">En cours</span>
+            {% elif contrat.statut == "EN_ATTENTE" %}
+            <span class="ui-status-badge is-warning">En attente</span>
+            {% else %}
+            <span class="ui-status-badge is-danger">Résilié</span>
+            {% endif %}
+          </td>
+          <td class="is-actions">
+            <div class="ui-row-actions">
+              <a class="ui-btn ui-btn-secondary ui-btn-sm" href="{% url 'contrat_detail' contrat.pk %}" aria-label="Voir le détail de {{ contrat.numero_contrat }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Détail</span>
+              </a>
               {% if is_admin %}
-              <div class="row-actions">
-              <form method="post" class="row-actions">
+              <form method="post" action="{% url 'contrats' %}" class="ui-inline-status-form">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="statut">
                 <input type="hidden" name="contrat_id" value="{{ contrat.pk }}">
-                <select class="status-select" name="statut"><option value="EN_COURS" {% if contrat.statut == "EN_COURS" %}selected{% endif %}>En cours</option><option value="EN_ATTENTE" {% if contrat.statut == "EN_ATTENTE" %}selected{% endif %}>En attente</option><option value="RESILIE" {% if contrat.statut == "RESILIE" %}selected{% endif %}>Résilié</option></select>
-                <button class="action-btn primary" type="submit">Mettre à jour</button>
+                <label class="ui-sr-only" for="statut-{{ contrat.pk }}">Statut du contrat {{ contrat.numero_contrat }}</label>
+                <select id="statut-{{ contrat.pk }}" class="ui-inline-select" name="statut">
+                  <option value="EN_COURS" {% if contrat.statut == "EN_COURS" %}selected{% endif %}>En cours</option>
+                  <option value="EN_ATTENTE" {% if contrat.statut == "EN_ATTENTE" %}selected{% endif %}>En attente</option>
+                  <option value="RESILIE" {% if contrat.statut == "RESILIE" %}selected{% endif %}>Résilié</option>
+                </select>
+                <button class="ui-btn ui-btn-secondary ui-btn-sm" type="submit">Appliquer</button>
               </form>
-              <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="supprimer">
-                <input type="hidden" name="contrat_id" value="{{ contrat.pk }}">
-                <button class="action-btn danger" type="submit" onclick="return confirm('Supprimer ce contrat ?');">Supprimer</button>
-              </form>
-              </div>
-              {% else %}
-              <div class="row-actions">
-              <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="supprimer">
-                <input type="hidden" name="contrat_id" value="{{ contrat.pk }}">
-                <button class="action-btn danger" type="submit" onclick="return confirm('Supprimer ce contrat ?');">Supprimer</button>
-              </form>
-              </div>
               {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody></table>
-        {% else %}<p class="empty">Aucun contrat annuel.</p>{% endif %}
-      </section>
+              {% if not contrat.nb_cotisations %}
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost-danger ui-btn-sm js-delete-contrat"
+                data-contrat-id="{{ contrat.pk }}"
+                data-contrat-label="{{ contrat.numero_contrat }}"
+                aria-label="Supprimer {{ contrat.numero_contrat }}"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                <span>Supprimer</span>
+              </button>
+              {% else %}
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost-danger ui-btn-sm"
+                disabled
+                title="Impossible de supprimer : {{ contrat.nb_cotisations }} cotisation{{ contrat.nb_cotisations|pluralize }} liée{{ contrat.nb_cotisations|pluralize }}"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Lié</span>
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ui-empty ui-hidden" id="noContratResults">
+    <div class="ui-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
     </div>
-  </main>
-</div>
+    <h3>Aucun contrat trouvé</h3>
+    <p>Modifiez votre recherche ou réinitialisez les filtres.</p>
+    <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" id="resetContratFilters">Réinitialiser</button>
+  </div>
+  {% else %}
+  <div class="ui-empty">
+    <div class="ui-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+    </div>
+    <h3>Aucun contrat annuel</h3>
+    <p>Utilisez le formulaire ci-dessus pour enregistrer un premier contrat.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block dialogs %}
+<dialog class="ui-dialog" id="deleteContratDialog" aria-labelledby="deleteContratTitle" closedby="any">
+  <form method="post" action="{% url 'contrats' %}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="supprimer">
+    <input type="hidden" name="contrat_id" id="deleteContratId" value="">
+    <div class="ui-dialog-body">
+      <div class="ui-dialog-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </div>
+      <h1 class="ui-dialog-title" id="deleteContratTitle">Supprimer ce contrat ?</h1>
+      <p class="ui-dialog-text">
+        Voulez-vous supprimer définitivement le contrat <strong id="deleteContratLabel"></strong> ?
+        Cette action est irréversible.
+      </p>
+    </div>
+    <div class="ui-dialog-footer">
+      <button type="button" class="ui-btn ui-btn-secondary" id="cancelContratDelete" autofocus>Annuler</button>
+      <button type="submit" class="ui-btn ui-btn-danger">Supprimer définitivement</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-  function resetContratForms() {
-    document.getElementById('contratEnseignantForm')?.reset();
-    document.getElementById('contratAdminForm')?.reset();
-  }
-  resetContratForms();
-  window.addEventListener('pageshow', resetContratForms);
-  if (new URLSearchParams(window.location.search).has('saved')) {
-    window.history.replaceState({}, '', window.location.pathname);
-  }
+  (() => {
+    function resetContratForms() {
+      document.getElementById('contratEnseignantForm')?.reset();
+      document.getElementById('contratAdminForm')?.reset();
+    }
+    if (new URLSearchParams(window.location.search).has('saved')) {
+      resetContratForms();
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+
+    document.getElementById('focusContratBtn')?.addEventListener('click', () => {
+      const firstInput = document.querySelector('#formulaire-contrat select, #formulaire-contrat input:not([type="hidden"])');
+      if (firstInput) requestAnimationFrame(() => firstInput.focus());
+    });
+
+    const searchInput = document.getElementById('contratSearch');
+    const segButtons = Array.from(document.querySelectorAll('.ui-seg-btn'));
+    const wrapper = document.querySelector('.ui-table-wrapper');
+    const rows = Array.from(document.querySelectorAll('#contratsTable tbody tr'));
+    const noResults = document.getElementById('noContratResults');
+    const resetBtn = document.getElementById('resetContratFilters');
+    let activeFilter = 'all';
+
+    function applyFilters() {
+      if (!rows.length) return;
+      const term = (searchInput?.value || '').trim().toLowerCase();
+      let visible = 0;
+
+      rows.forEach((row) => {
+        const statusOk = activeFilter === 'all' || row.dataset.status === activeFilter;
+        const textOk = !term || (row.dataset.search || '').includes(term);
+        const show = statusOk && textOk;
+        row.classList.toggle('ui-hidden', !show);
+        if (show) visible += 1;
+      });
+
+      wrapper?.classList.toggle('ui-hidden', visible === 0);
+      noResults?.classList.toggle('ui-hidden', visible > 0);
+    }
+
+    searchInput?.addEventListener('input', applyFilters);
+    segButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter || 'all';
+        segButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === btn)));
+        applyFilters();
+      });
+    });
+    resetBtn?.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      activeFilter = 'all';
+      segButtons.forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.filter === 'all')));
+      applyFilters();
+      searchInput?.focus();
+    });
+
+    const dialog = document.getElementById('deleteContratDialog');
+    const idInput = document.getElementById('deleteContratId');
+    const labelEl = document.getElementById('deleteContratLabel');
+    document.querySelectorAll('.js-delete-contrat').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!dialog || !idInput || !labelEl) return;
+        idInput.value = btn.dataset.contratId || '';
+        labelEl.textContent = btn.dataset.contratLabel || '';
+        dialog.showModal();
+      });
+    });
+    document.getElementById('cancelContratDelete')?.addEventListener('click', () => dialog?.close());
+  })();
 </script>
-</body>
-</html>
+{% endblock %}
