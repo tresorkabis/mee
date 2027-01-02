@@ -26,9 +26,6 @@
       <span class="icon">⚙</span><span>Administration</span>
     </a>
     {% endif %}
-    <a href="{% url 'logout' %}" class="mobile-logout">
-      <span class="icon">↪</span><span>Déconnexion</span>
-    </a>
   </nav>
   <div class="sidebar-footer">
     <div class="profile">
@@ -40,6 +37,5 @@
         <span>{{ request.user.get_role_display }}</span>
       </div>
     </div>
-    <a class="logout-link" href="{% url 'logout' %}">Déconnexion</a>
   </div>
 </aside>
