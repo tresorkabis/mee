@@ -232,7 +232,13 @@
               {% if is_admin %}<span class="ui-cell-secondary">{{ c.contrat.utilisateur.nom_complet }}</span>{% endif %}
             </div>
           </th>
-          <td data-label="Période">{{ c.mois|stringformat:"02d" }}/{{ c.annee }}</td>
+          <td data-label="Période">
+            {% if c.mois == 0 %}
+            <span class="ui-status-badge is-info">Report {{ c.annee|add:"-1" }}</span>
+            {% else %}
+            {{ c.mois|stringformat:"02d" }}/{{ c.annee }}
+            {% endif %}
+          </td>
           <td class="is-num" data-label="Montant">
             <span class="ui-price"><strong>{{ c.montant|floatformat:2 }}</strong><span>USD</span></span>
           </td>

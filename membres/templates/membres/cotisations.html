@@ -27,7 +27,7 @@
   <section class="ui-card is-editing" id="formulaire-cotisation" aria-labelledby="cotis-edit-heading">
     <div class="ui-card-header">
       <div class="ui-card-heading">
-        <h2 class="ui-card-title" id="cotis-edit-heading">Modifier la cotisation {{ cotisation_a_modifier.mois|stringformat:"02d" }}/{{ cotisation_a_modifier.annee }}</h2>
+        <h2 class="ui-card-title" id="cotis-edit-heading">Modifier la cotisation {% if cotisation_a_modifier.mois == 0 %}Report {{ cotisation_a_modifier.annee|add:"-1" }}{% else %}{{ cotisation_a_modifier.mois|stringformat:"02d" }}/{{ cotisation_a_modifier.annee }}{% endif %}</h2>
         <p class="ui-card-subtitle">Contrat {{ cotisation_a_modifier.contrat.numero_contrat }}</p>
       </div>
       <span class="ui-mode-pill is-editing">
@@ -89,7 +89,7 @@
     <div class="ui-card-header">
       <div class="ui-card-heading">
         <h2 class="ui-card-title" id="repartition-heading">Enregistrer un paiement reçu</h2>
-        <p class="ui-card-subtitle">Le montant est réparti automatiquement sur les mois impayés, du plus ancien au plus récent (janvier à novembre).</p>
+        <p class="ui-card-subtitle">Le montant est réparti automatiquement sur le report éventuel puis les mois impayés (janvier à novembre).</p>
       </div>
       <span class="ui-mode-pill is-success">
         <span class="ui-mode-pill-dot" aria-hidden="true"></span>
@@ -201,7 +201,13 @@
             <span class="ui-cell-primary is-mono">{{ cotisation.contrat.numero_contrat }}</span>
           </th>
           <td data-label="Membre">{{ cotisation.contrat.utilisateur.nom_complet }}</td>
-          <td data-label="Période">{{ cotisation.mois|stringformat:"02d" }}/{{ cotisation.annee }}</td>
+          <td data-label="Période">
+            {% if cotisation.mois == 0 %}
+            <span class="ui-status-badge is-info">Report {{ cotisation.annee|add:"-1" }}</span>
+            {% else %}
+            {{ cotisation.mois|stringformat:"02d" }}/{{ cotisation.annee }}
+            {% endif %}
+          </td>
           <td class="is-num" data-label="Montant">
             <span class="ui-price"><strong>{{ cotisation.montant|floatformat:2 }}</strong><span>USD</span></span>
           </td>

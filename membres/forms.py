@@ -3,7 +3,7 @@ from django.contrib.auth.forms import SetPasswordMixin
 from django.contrib.auth.forms import AuthenticationForm
 from django.utils import timezone
 
-from .models import Utilisateur, Contrat, Cotisation, TypeContrat
+from .models import Utilisateur, Contrat, Cotisation, TypeContrat, ClotureAnnee
 
 
 class ConnexionForm(AuthenticationForm):
@@ -177,6 +177,10 @@ class ContratAnneeForm(forms.ModelForm):
 
     def clean_annee(self):
         annee = self.cleaned_data["annee"]
+        if ClotureAnnee.objects.filter(annee=annee).exists():
+            raise forms.ValidationError(
+                f"L'année {annee} est déjà clôturée. Impossible d'ajouter un contrat sur cet exercice."
+            )
         utilisateur = getattr(self, "utilisateur", None)
         if utilisateur and Contrat.objects.filter(
             utilisateur=utilisateur,
@@ -266,3 +270,11 @@ class AdministrateurContratForm(forms.ModelForm):
             ("", "Sélectionner un statut"),
             *list(self.fields["statut"].choices),
         ]
+
+    def clean_annee(self):
+        annee = self.cleaned_data["annee"]
+        if ClotureAnnee.objects.filter(annee=annee).exists():
+            raise forms.ValidationError(
+                f"L'année {annee} est déjà clôturée. Impossible d'ajouter un contrat sur cet exercice."
+            )
+        return annee

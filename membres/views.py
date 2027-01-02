@@ -27,10 +27,122 @@ from .forms import (
     AdministrateurContratForm,
 )
 
-from .models import Utilisateur, Contrat, Cotisation, TypeContrat
+from .models import Utilisateur, Contrat, Cotisation, TypeContrat, ClotureAnnee
 
 
 MOIS_COTISATION = range(1, 12)  # Janvier à novembre
+MOIS_COTISATION_REPARTITION = range(0, 12)  # 0 = report année précédente, 1..11 = janv.–nov.
+
+
+def calculer_solde_contrat(contrat):
+    """Calcule le solde restant dû d'un contrat (en prenant ses cotisations ou sa formule si aucune)."""
+    cotisations_list = list(contrat.cotisations.all())
+    if cotisations_list:
+        return sum(
+            (max(c.montant - c.montant_paye, Decimal("0")) for c in cotisations_list),
+            Decimal("0"),
+        )
+    if contrat.type_contrat_id:
+        return contrat.type_contrat.montant_mensuel * len(MOIS_COTISATION)
+    return Decimal("0")
+
+
+def cloturer_annee(annee, auteur):
+    """Clôture un exercice annuel : soldés -> SOLDE, non soldés -> REPORTE vers annee + 1."""
+    with transaction.atomic():
+        if ClotureAnnee.objects.filter(annee=annee).exists():
+            return None, "Cette année est déjà clôturée."
+
+        contrats_a_cloturer = list(
+            Contrat.objects.select_for_update()
+            .select_related("utilisateur", "type_contrat")
+            .filter(annee=annee, statut__in=("EN_COURS", "EN_ATTENTE"))
+            .order_by("id")
+        )
+        if not contrats_a_cloturer:
+            return None, f"Aucun contrat actif ou en attente trouvé pour l'année {annee}."
+
+        nb_soldes = 0
+        nb_reportes = 0
+        montant_total_reporte = Decimal("0")
+        annee_suivante = annee + 1
+
+        for contrat in contrats_a_cloturer:
+            # S'assure que l'exercice N dispose de ses échéances avant de calculer le solde
+            if not contrat.cotisations.filter(mois__in=MOIS_COTISATION).exists():
+                generer_cotisations_contrat(contrat)
+
+            cotisations_n = list(
+                Cotisation.objects.select_for_update().filter(contrat=contrat)
+            )
+            solde_restant = sum(
+                (max(c.montant - c.montant_paye, Decimal("0")) for c in cotisations_n),
+                Decimal("0"),
+            )
+
+            if solde_restant == 0:
+                contrat.statut = "SOLDE"
+                contrat.save(update_fields=["statut"])
+                nb_soldes += 1
+            else:
+                contrat.statut = "REPORTE"
+                contrat.save(update_fields=["statut"])
+
+                contrat_suivant = (
+                    Contrat.objects.select_for_update()
+                    .filter(utilisateur=contrat.utilisateur, annee=annee_suivante)
+                    .first()
+                )
+                if contrat_suivant is None:
+                    numero = (
+                        generer_numero_contrat(
+                            contrat.utilisateur,
+                            annee_suivante,
+                            contrat.type_contrat,
+                        )
+                        if contrat.type_contrat_id
+                        else f"REPORT_{contrat.utilisateur_id}_{annee_suivante}"
+                    )
+                    contrat_suivant = Contrat.objects.create(
+                        utilisateur=contrat.utilisateur,
+                        numero_contrat=numero,
+                        annee=annee_suivante,
+                        type_contrat=contrat.type_contrat,
+                        statut="EN_COURS",
+                    )
+                    generer_cotisations_contrat(contrat_suivant)
+                elif not contrat_suivant.cotisations.filter(mois__in=MOIS_COTISATION).exists():
+                    generer_cotisations_contrat(contrat_suivant)
+
+                ligne_report, created = Cotisation.objects.get_or_create(
+                    contrat=contrat_suivant,
+                    mois=0,
+                    annee=annee_suivante,
+                    defaults={
+                        "montant": solde_restant,
+                        "date_echeance": date(annee_suivante, 1, 31),
+                        "est_payee": False,
+                        "montant_paye": Decimal("0"),
+                    },
+                )
+                if not created:
+                    ligne_report.montant += solde_restant
+                    ligne_report.est_payee = (
+                        ligne_report.montant_paye >= ligne_report.montant
+                    )
+                    ligne_report.save(update_fields=["montant", "est_payee"])
+
+                nb_reportes += 1
+                montant_total_reporte += solde_restant
+
+        cloture = ClotureAnnee.objects.create(
+            annee=annee,
+            cloturee_par=auteur,
+            nb_soldes=nb_soldes,
+            nb_reportes=nb_reportes,
+            montant_reporte=montant_total_reporte,
+        )
+        return cloture, None
 
 
 def generer_cotisations_contrat(contrat):
@@ -227,12 +339,37 @@ def contrats(request):
     if request.method == "POST":
         if is_admin:
             action = request.POST.get("action")
+            if action == "cloturer_annee":
+                raw_annee = request.POST.get("annee", "")
+                try:
+                    annee_a_cloturer = int(raw_annee)
+                except (TypeError, ValueError):
+                    messages.warning(request, "Année invalide.")
+                    return redirect("contrats")
+
+                cloture, erreur = cloturer_annee(annee_a_cloturer, request.user)
+                if erreur:
+                    messages.warning(request, erreur)
+                else:
+                    messages.success(
+                        request,
+                        f"Année {cloture.annee} clôturée : "
+                        f"{cloture.nb_soldes} contrat(s) soldé(s), "
+                        f"{cloture.nb_reportes} reporté(s) vers {cloture.annee + 1} "
+                        f"({cloture.montant_reporte:.2f} USD).",
+                    )
+                return redirect("contrats")
             if action == "supprimer":
                 contrat = get_object_or_404(
                     Contrat,
                     pk=request.POST.get("contrat_id"),
                 )
-                if contrat.cotisations.exists():
+                if ClotureAnnee.objects.filter(annee=contrat.annee).exists():
+                    messages.warning(
+                        request,
+                        f"L'année {contrat.annee} est clôturée : ce contrat ne peut plus être supprimé.",
+                    )
+                elif contrat.cotisations.exists():
                     messages.warning(
                         request,
                         "Ce contrat ne peut pas être supprimé car des cotisations y sont liées.",
@@ -265,9 +402,20 @@ def contrats(request):
                     Contrat,
                     pk=request.POST.get("contrat_id"),
                 )
-                contrat.statut = request.POST.get("statut")
-                contrat.save(update_fields=["statut"])
-                messages.success(request, "Statut du contrat mis à jour.")
+                if ClotureAnnee.objects.filter(annee=contrat.annee).exists():
+                    messages.warning(
+                        request,
+                        f"L'année {contrat.annee} est clôturée : le statut ne peut plus être modifié.",
+                    )
+                    return redirect("contrats")
+                nouveau_statut = request.POST.get("statut")
+                statuts_valides = {code for code, _ in Contrat.STATUT_CHOICES}
+                if nouveau_statut in statuts_valides:
+                    contrat.statut = nouveau_statut
+                    contrat.save(update_fields=["statut"])
+                    messages.success(request, "Statut du contrat mis à jour.")
+                else:
+                    messages.warning(request, "Statut de contrat invalide.")
                 return redirect("contrats")
         else:
             if request.POST.get("action") == "supprimer":
@@ -276,7 +424,12 @@ def contrats(request):
                     pk=request.POST.get("contrat_id"),
                     utilisateur=request.user,
                 )
-                if contrat.cotisations.exists():
+                if ClotureAnnee.objects.filter(annee=contrat.annee).exists():
+                    messages.warning(
+                        request,
+                        f"L'année {contrat.annee} est clôturée : ce contrat ne peut plus être supprimé.",
+                    )
+                elif contrat.cotisations.exists():
                     messages.warning(
                         request,
                         "Ce contrat ne peut pas être supprimé car des cotisations y sont liées.",
@@ -306,6 +459,39 @@ def contrats(request):
     if is_admin:
         form = type_form
 
+    clotures = list(ClotureAnnee.objects.select_related("cloturee_par"))
+    annees_cloturees = {c.annee for c in clotures}
+
+    annees_ouvertes = []
+    if is_admin:
+        contrats_ouverts = (
+            Contrat.objects.select_related("type_contrat")
+            .prefetch_related("cotisations")
+            .filter(statut__in=("EN_COURS", "EN_ATTENTE"))
+            .exclude(annee__in=annees_cloturees)
+            .order_by("annee")
+        )
+        par_annee = {}
+        for item in contrats_ouverts:
+            stats = par_annee.setdefault(
+                item.annee,
+                {
+                    "annee": item.annee,
+                    "nb_contrats": 0,
+                    "nb_soldes": 0,
+                    "nb_reportes": 0,
+                    "montant_reporte": Decimal("0"),
+                },
+            )
+            stats["nb_contrats"] += 1
+            solde = calculer_solde_contrat(item)
+            if solde == 0:
+                stats["nb_soldes"] += 1
+            else:
+                stats["nb_reportes"] += 1
+                stats["montant_reporte"] += solde
+        annees_ouvertes = list(par_annee.values())
+
     return render(request, "membres/contrats.html", {
         "contrats": contrats_queryset,
         "types": types_queryset,
@@ -313,6 +499,10 @@ def contrats(request):
         "type_form": type_form,
         "contrat_admin_form": contrat_admin_form,
         "is_admin": is_admin,
+        "clotures": clotures,
+        "annees_cloturees": annees_cloturees,
+        "annees_ouvertes": annees_ouvertes,
+        "statut_choices": Contrat.STATUT_CHOICES,
         "active_page": "contrats",
     })
 
@@ -325,8 +515,16 @@ def contrat_detail(request, pk):
         queryset = queryset.filter(utilisateur=request.user)
     contrat = get_object_or_404(queryset, pk=pk)
 
+    annee_cloturee = ClotureAnnee.objects.filter(annee=contrat.annee).exists()
+
     if request.method == "POST" and is_admin:
         action = request.POST.get("action")
+        if annee_cloturee:
+            messages.warning(
+                request,
+                f"L'année {contrat.annee} est clôturée : ce contrat est en lecture seule.",
+            )
+            return redirect("contrat_detail", pk=contrat.pk)
         if action == "statut":
             nouveau_statut = request.POST.get("statut")
             statuts_valides = {code for code, _ in Contrat.STATUT_CHOICES}
@@ -369,6 +567,12 @@ def contrat_detail(request, pk):
     )
     nb_total = len(cotisations_list)
     taux_paiement = int(round((total_paye / total_prevu) * 100)) if total_prevu > 0 else 0
+    contrat_suivant = None
+    if contrat.statut == "REPORTE":
+        contrat_suivant = Contrat.objects.filter(
+            utilisateur=contrat.utilisateur,
+            annee=contrat.annee + 1,
+        ).first()
 
     return render(
         request,
@@ -384,6 +588,8 @@ def contrat_detail(request, pk):
             "nb_total": nb_total,
             "taux_paiement": taux_paiement,
             "is_admin": is_admin,
+            "annee_cloturee": annee_cloturee,
+            "contrat_suivant": contrat_suivant,
             "statut_choices": Contrat.STATUT_CHOICES,
             "active_page": "contrats",
         },
@@ -421,91 +627,99 @@ def cotisations(request):
             repartition_form = RepartitionCotisationsForm(request.POST)
             if repartition_form.is_valid():
                 contrat = repartition_form.cleaned_data["contrat"]
-                montant_recu = repartition_form.cleaned_data["montant_recu"]
-                reference = f"PAY-{timezone.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8].upper()}"
+                if ClotureAnnee.objects.filter(annee=contrat.annee).exists():
+                    repartition_form.add_error(
+                        "contrat",
+                        f"L'année {contrat.annee} est clôturée : aucun paiement ne peut y être enregistré.",
+                    )
+                else:
+                    montant_recu = repartition_form.cleaned_data["montant_recu"]
+                    reference = f"PAY-{timezone.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8].upper()}"
 
-                with transaction.atomic():
-                    existantes = Cotisation.objects.filter(
-                        contrat=contrat,
-                        mois__in=MOIS_COTISATION,
-                    ).exists()
-                    creees = 0
-                    if not existantes:
-                        creees = generer_cotisations_contrat(contrat)
-
-                    impayees = list(
-                        Cotisation.objects.select_for_update()
-                        .filter(
+                    with transaction.atomic():
+                        existantes = Cotisation.objects.filter(
                             contrat=contrat,
                             mois__in=MOIS_COTISATION,
-                            est_payee=False,
-                        )
-                        .order_by("annee", "mois")
-                    )
+                        ).exists()
+                        creees = 0
+                        if not existantes:
+                            creees = generer_cotisations_contrat(contrat)
 
-                    total_du = sum(
-                        (
-                            cotisation.montant - cotisation.montant_paye
-                            for cotisation in impayees
-                        ),
-                        Decimal("0"),
-                    )
+                        impayees = list(
+                            Cotisation.objects.select_for_update()
+                            .filter(
+                                contrat=contrat,
+                                mois__in=MOIS_COTISATION_REPARTITION,
+                                est_payee=False,
+                            )
+                            .order_by("annee", "mois")
+                        )
 
-                    if not contrat.type_contrat_id and not impayees:
-                        repartition_form.add_error(
-                            "contrat",
-                            "Ce contrat n'a aucun type de contrat associé permettant de générer ses cotisations.",
+                        total_du = sum(
+                            (
+                                cotisation.montant - cotisation.montant_paye
+                                for cotisation in impayees
+                            ),
+                            Decimal("0"),
                         )
-                    elif total_du == 0:
-                        repartition_form.add_error(
-                            "montant_recu",
-                            "Toutes les cotisations de janvier à novembre pour ce contrat sont déjà soldées (solde dû : 0 USD).",
-                        )
-                    elif montant_recu > total_du:
-                        repartition_form.add_error(
-                            "montant_recu",
-                            f"Le montant reçu dépasse le solde dû de {total_du:.2f} USD.",
-                        )
-                    else:
-                        montant_restant = montant_recu
-                        mois_payes = []
-                        today = timezone.now().date()
-                        for cotisation in impayees:
-                            if montant_restant <= 0:
-                                break
-                            solde = cotisation.montant - cotisation.montant_paye
-                            applique = min(montant_restant, solde)
-                            cotisation.montant_paye += applique
-                            montant_restant -= applique
-                            cotisation.est_payee = cotisation.montant_paye >= cotisation.montant
-                            cotisation.date_paiement = today
-                            cotisation.reference_paiement = reference
-                            cotisation.save(update_fields=[
-                                "montant_paye",
-                                "est_payee",
-                                "date_paiement",
-                                "reference_paiement",
-                            ])
-                            if cotisation.est_payee:
-                                mois_payes.append(cotisation.mois)
 
-                        prefixe = (
-                            f"{creees} échéance(s) générée(s) automatiquement (janvier–novembre). "
-                            if creees
-                            else ""
-                        )
-                        if mois_payes:
-                            messages.success(
-                                request,
-                                f"{prefixe}Montant réparti. Mois soldés : "
-                                f"{', '.join(str(mois) for mois in mois_payes)}.",
+                        if not contrat.type_contrat_id and not impayees:
+                            repartition_form.add_error(
+                                "contrat",
+                                "Ce contrat n'a aucun type de contrat associé permettant de générer ses cotisations.",
+                            )
+                        elif total_du == 0:
+                            repartition_form.add_error(
+                                "montant_recu",
+                                "Toutes les cotisations de janvier à novembre pour ce contrat sont déjà soldées (solde dû : 0 USD).",
+                            )
+                        elif montant_recu > total_du:
+                            repartition_form.add_error(
+                                "montant_recu",
+                                f"Le montant reçu dépasse le solde dû de {total_du:.2f} USD.",
                             )
                         else:
-                            messages.success(
-                                request,
-                                f"{prefixe}Paiement partiel enregistré.",
+                            montant_restant = montant_recu
+                            mois_payes = []
+                            today = timezone.now().date()
+                            for cotisation in impayees:
+                                if montant_restant <= 0:
+                                    break
+                                solde = cotisation.montant - cotisation.montant_paye
+                                applique = min(montant_restant, solde)
+                                cotisation.montant_paye += applique
+                                montant_restant -= applique
+                                cotisation.est_payee = cotisation.montant_paye >= cotisation.montant
+                                cotisation.date_paiement = today
+                                cotisation.reference_paiement = reference
+                                cotisation.save(update_fields=[
+                                    "montant_paye",
+                                    "est_payee",
+                                    "date_paiement",
+                                    "reference_paiement",
+                                ])
+                                if cotisation.est_payee:
+                                    mois_payes.append(
+                                        "Report" if cotisation.mois == 0 else str(cotisation.mois)
+                                    )
+
+                            prefixe = (
+                                f"{creees} échéance(s) générée(s) automatiquement (janvier–novembre). "
+                                if creees
+                                else ""
                             )
-                        return redirect("cotisations")
+                            if mois_payes:
+                                messages.success(
+                                    request,
+                                    f"{prefixe}Montant réparti. Mois soldés : "
+                                    f"{', '.join(str(mois) for mois in mois_payes)}.",
+                                )
+                            else:
+                                messages.success(
+                                    request,
+                                    f"{prefixe}Paiement partiel enregistré.",
+                                )
+                            return redirect("cotisations")
         else:
             cotisation_id = request.POST.get("cotisation_id")
             if cotisation_id:
@@ -549,6 +763,12 @@ def cotisation_supprimer(request, pk):
         return redirect("cotisations")
     cotisation = get_object_or_404(Cotisation, pk=pk)
     if request.method == "POST":
+        if ClotureAnnee.objects.filter(annee=cotisation.contrat.annee).exists():
+            messages.warning(
+                request,
+                f"L'année {cotisation.contrat.annee} est clôturée : cette cotisation ne peut plus être supprimée.",
+            )
+            return redirect("cotisations")
         cotisation.delete()
         messages.success(request, "Cotisation supprimée.")
     return redirect("cotisations")
@@ -560,6 +780,12 @@ def cotisation_payer(request, pk):
     if not request.user.est_administrateur():
         return redirect("cotisations")
     if request.method == "POST":
+        if ClotureAnnee.objects.filter(annee=cotisation.contrat.annee).exists():
+            messages.warning(
+                request,
+                f"L'année {cotisation.contrat.annee} est clôturée : aucun paiement ne peut y être enregistré.",
+            )
+            return redirect("cotisations")
         cotisation.est_payee = True
         cotisation.date_paiement = timezone.now().date()
         cotisation.montant_paye = cotisation.montant

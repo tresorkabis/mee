@@ -85,8 +85,10 @@ class Contrat(models.Model):
 
     STATUT_CHOICES = [
         ("EN_COURS", "En cours"),
-        ("RESILIE", "Résilié"),
         ("EN_ATTENTE", "En attente"),
+        ("SOLDE", "Soldé"),
+        ("REPORTE", "Reporté"),
+        ("RESILIE", "Résilié"),
     ]
 
     utilisateur = models.ForeignKey(
@@ -142,4 +144,30 @@ class Cotisation(models.Model):
         verbose_name_plural = "Cotisations"
 
     def __str__(self):
-        return f"{self.mois:02d}/{self.annee} - {self.contrat.numero_contrat}"
+        periode = f"Report/{self.annee}" if self.mois == 0 else f"{self.mois:02d}/{self.annee}"
+        return f"{periode} - {self.contrat.numero_contrat}"
+
+
+class ClotureAnnee(models.Model):
+    """Journal et verrouillage d'une clôture d'exercice annuel."""
+
+    annee = models.PositiveSmallIntegerField(unique=True)
+    date_cloture = models.DateTimeField(auto_now_add=True)
+    cloturee_par = models.ForeignKey(
+        Utilisateur,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="clotures_effectuees",
+    )
+    nb_soldes = models.PositiveIntegerField(default=0)
+    nb_reportes = models.PositiveIntegerField(default=0)
+    montant_reporte = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ["-annee"]
+        verbose_name = "Clôture d'année"
+        verbose_name_plural = "Clôtures d'années"
+
+    def __str__(self):
+        return f"Clôture {self.annee} ({self.nb_soldes} soldé(s), {self.nb_reportes} reporté(s))"

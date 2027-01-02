@@ -10,6 +10,7 @@ from .models import (
     Contrat,
     TypeContrat,
     Cotisation,
+    ClotureAnnee,
 )
 
 
@@ -132,4 +133,25 @@ class CotisationAdmin(admin.ModelAdmin):
     list_filter = ["est_payee", "annee", "mois"]
     search_fields = ["contrat__numero_contrat", "reference_paiement"]
     ordering = ["-annee", "-mois"]
+
+
+@admin.register(ClotureAnnee)
+class ClotureAnneeAdmin(admin.ModelAdmin):
+    list_display = [
+        "annee",
+        "date_cloture",
+        "cloturee_par",
+        "nb_soldes",
+        "nb_reportes",
+        "montant_reporte",
+    ]
+    list_filter = ["annee"]
+    readonly_fields = [
+        "annee",
+        "date_cloture",
+        "cloturee_par",
+        "nb_soldes",
+        "nb_reportes",
+        "montant_reporte",
+    ]
 
