@@ -135,6 +135,10 @@
   font-size: 13px;
 }
 
+.mobile-logout {
+  display: none !important;
+}
+
 .main {
   min-width: 0 !important;
   width: 100% !important;
@@ -187,20 +191,37 @@
 }
 
 @media (max-width: 700px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   .shell {
-    display: block;
+    display: block !important;
+    width: 100%;
+    max-width: 100%;
   }
 
   .sidebar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: auto;
-    z-index: 50;
-    width: 100%;
-    height: 64px;
-    padding: 8px 12px;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    z-index: 9999 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 88px !important;
+    min-height: 88px !important;
+    padding: 6px 4px !important;
+    padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+    background: var(--navy) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 
   .brand,
@@ -209,28 +230,119 @@
   }
 
   .nav {
-    height: 100%;
-    grid-template-columns: repeat(5, 1fr);
+    width: 100%;
+    height: 76px;
+    display: flex !important;
+    align-items: stretch;
+    gap: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
   }
 
   .nav a {
-    min-height: 48px;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    padding: 5px;
-    font-size: 9px;
+    flex: 0 0 84px !important;
+    min-width: 84px !important;
+    min-height: 74px !important;
+    height: 74px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 5px 3px !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    font-weight: 800 !important;
+    overflow: visible !important;
+    text-decoration: none !important;
+    text-align: center;
+  }
+
+  .nav span:last-child {
+    display: block !important;
+    width: 80px !important;
+    max-width: 80px !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    color: inherit !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+  }
+
+  .nav .icon {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    font-size: 28px !important;
+    line-height: 1 !important;
+    text-align: center !important;
+  }
+
+  .mobile-logout {
+    display: flex !important;
   }
 
   .main {
-    padding-bottom: 64px;
+    width: 100% !important;
+    max-width: 100%;
+    padding-bottom: 96px;
   }
 
   .topbar {
-    height: 64px;
+    height: 64px !important;
+    padding: 0 16px !important;
   }
 
   .content {
-    padding: 18px 16px 28px;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 18px 14px 28px !important;
+  }
+
+  .toolbar,
+  .filters,
+  .table-toolbar,
+  .form-actions,
+  .actions {
+    width: 100%;
+  }
+
+  .filters,
+  .form-grid,
+  .grid,
+  .cards,
+  .chart-grid {
+    min-width: 0;
+  }
+
+  .panel,
+  .card,
+  .form-panel,
+  .table-panel {
+    max-width: 100%;
+  }
+
+  .table-wrap,
+  .panel {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
   }
 }
